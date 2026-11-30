@@ -37,10 +37,51 @@ export const planHeaderSchema = z.strictObject({
   version: z.number().int().positive(),
 });
 
+const proposalOutcomes = [
+  "applied",
+  "stale",
+  "invalid",
+  "rejected",
+  "reverted",
+] as const;
+
+const recentProposalSchema = z.strictObject({
+  id: z.uuid(),
+  title: z.string(),
+  status: z.enum(proposalOutcomes),
+  baseVersion: z.number().int().positive().nullable(),
+  appliedVersion: z.number().int().positive().nullable(),
+  decidedAt: z.string(),
+});
+
+const recentProposalLimit = 5;
+
+async function readRecentProposals(context: OnboardingContext, planId: string) {
+  const { data, error } = await context.client
+    .from("plan_proposals")
+    .select("id, title, status, base_version, applied_version, updated_at")
+    .eq("user_id", context.userId)
+    .eq("plan_id", planId)
+    .in("status", [...proposalOutcomes])
+    .order("updated_at", { ascending: false })
+    .limit(recentProposalLimit);
+  if (error) throw new Error("Unable to read the recent plan proposals");
+  return z.array(recentProposalSchema).parse(
+    (data ?? []).map((row) => ({
+      id: row.id,
+      title: row.title,
+      status: row.status,
+      baseVersion: row.base_version,
+      appliedVersion: row.applied_version,
+      decidedAt: row.updated_at,
+    })),
+  );
+}
+
 export const readActivePlanTool = defineTool({
   name: "read_active_plan",
   description:
-    "Read the athlete's active training plan for a date range: weeks, planned sessions with their keys, dates, content and targets, and the plan version. Returns JSON. Session keys from this result are the only valid keys for proposal operations.",
+    "Read the athlete's active training plan for a date range: weeks, planned sessions with their keys, dates, content and targets, the plan version, and the outcome of the latest decided proposals on this plan (applied: in the plan; stale or invalid: never applied, the plan does not contain them; rejected; reverted). Returns JSON. Session keys from this result are the only valid keys for proposal operations.",
   class: "read",
   dataClasses: ["plan"],
   input: dateRangeInput,
@@ -49,10 +90,12 @@ export const readActivePlanTool = defineTool({
     plan: planHeaderSchema,
     weeks: z.array(weekSchema),
     sessions: z.array(sessionSchema),
+    recentProposals: z.array(recentProposalSchema),
   }),
   run: async (context, { from, to }) => {
     const stored = await requireActivePlan(context);
     const { plan, weeks, sessions } = stored.state;
+    const recentProposals = await readRecentProposals(context, stored.planId);
     return {
       today: localToday(plan.timeZone),
       plan: {
@@ -68,6 +111,7 @@ export const readActivePlanTool = defineTool({
       sessions: sessions.filter(
         (session) => session.scheduledOn >= from && session.scheduledOn <= to,
       ),
+      recentProposals,
     };
   },
 });
