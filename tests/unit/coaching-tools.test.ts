@@ -293,10 +293,15 @@ describe("tool registry", () => {
   it("hides handler output that fails its schema behind tool_unavailable", async () => {
     const logged = vi.spyOn(console, "error").mockImplementation(() => {});
     sources.readActivePlan.mockResolvedValue(storedPlan({ activeVersion: 0 }));
-    const outcome = await runCustomTool(contextWith({}), "read_active_plan", {
-      from: "2026-10-12",
-      to: "2026-10-18",
-    });
+    const { client } = fakeClient({});
+    const outcome = await runCustomTool(
+      contextWith(client),
+      "read_active_plan",
+      {
+        from: "2026-10-12",
+        to: "2026-10-18",
+      },
+    );
     expect(outcome).toEqual({
       ok: false,
       content: {
@@ -313,10 +318,15 @@ describe("tool registry", () => {
 
 describe("read_active_plan", () => {
   it("returns the weeks and sessions of the range", async () => {
-    const outcome = await runCustomTool(contextWith({}), "read_active_plan", {
-      from: "2026-10-12",
-      to: "2026-10-18",
-    });
+    const { client } = fakeClient({});
+    const outcome = await runCustomTool(
+      contextWith(client),
+      "read_active_plan",
+      {
+        from: "2026-10-12",
+        to: "2026-10-18",
+      },
+    );
     expect(outcome.ok).toBe(true);
     const content = outcome.content as {
       today: string;
@@ -331,6 +341,64 @@ describe("read_active_plan", () => {
       "s-2026-10-13-1",
       "s-2026-10-15-1",
     ]);
+  });
+
+  it("tells which recent proposals were applied and which went stale", async () => {
+    const { calls, client } = fakeClient({
+      plan_proposals: {
+        data: [
+          {
+            id: proposalId,
+            title: "Bloc spécifique trail",
+            status: "stale",
+            base_version: 2,
+            applied_version: null,
+            updated_at: "2026-10-15T09:00:00Z",
+          },
+          {
+            id: activityId,
+            title: "Course du 20 mars",
+            status: "applied",
+            base_version: 2,
+            applied_version: 3,
+            updated_at: "2026-10-15T08:00:00Z",
+          },
+        ],
+        error: null,
+      },
+    });
+    const outcome = await runCustomTool(
+      contextWith(client),
+      "read_active_plan",
+      {
+        from: "2026-10-12",
+        to: "2026-10-18",
+      },
+    );
+    expect(outcome.ok).toBe(true);
+    expect(
+      (outcome.content as { recentProposals: unknown }).recentProposals,
+    ).toEqual([
+      {
+        id: proposalId,
+        title: "Bloc spécifique trail",
+        status: "stale",
+        baseVersion: 2,
+        appliedVersion: null,
+        decidedAt: "2026-10-15T09:00:00Z",
+      },
+      {
+        id: activityId,
+        title: "Course du 20 mars",
+        status: "applied",
+        baseVersion: 2,
+        appliedVersion: 3,
+        decidedAt: "2026-10-15T08:00:00Z",
+      },
+    ]);
+    const call = calls.find((item) => item.table === "plan_proposals");
+    expect(call && scopedToAthlete(call)).toBe(true);
+    expect(call?.steps).toContainEqual(["eq", "plan_id", storedPlan().planId]);
   });
 
   it.each([

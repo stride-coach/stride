@@ -7,6 +7,7 @@ import {
   type PlanChangeset,
 } from "@/features/plans/operations/apply";
 import { planOperationsSchema } from "@/features/plans/operations/operations";
+import { canRebase } from "@/features/plans/operations/rebase";
 import { outcomeOf } from "@/features/plans/review/proposal";
 import {
   introducedBlocks,
@@ -15,7 +16,7 @@ import {
 import type { OnboardingContext } from "@/server/onboarding/context";
 import { loadPlanningInput } from "@/server/plans/draft";
 import { readSessionMatches } from "@/server/plans/matches";
-import { readActivePlan } from "@/server/plans/stored";
+import { readActivePlan, readPlanVersion } from "@/server/plans/stored";
 
 export type ApplyResult =
   { ok: true; version: number } | { ok: false; reason: string };
@@ -32,15 +33,27 @@ function failureReason(errors: OperationError[]) {
   return "validation_failed";
 }
 
+type ProposalToApply = {
+  scope: string;
+  operations: unknown;
+  plan_id: string | null;
+  base_version: number | null;
+};
+
+type VersionedChangeset = { changeset: PlanChangeset; version: number | null };
+
 export async function planChangeset(
   context: OnboardingContext,
-  proposal: {
-    scope: string;
-    operations: unknown;
-    plan_id: string | null;
-    base_version: number | null;
-  },
+  proposal: ProposalToApply,
 ): Promise<PlanChangeset | string> {
+  const result = await versionedChangeset(context, proposal);
+  return typeof result === "string" ? result : result.changeset;
+}
+
+async function versionedChangeset(
+  context: OnboardingContext,
+  proposal: ProposalToApply,
+): Promise<VersionedChangeset | string> {
   const operations = planOperationsSchema.safeParse(proposal.operations);
   if (!operations.success) return "invalid_operations";
   if (proposal.scope === "new_plan") {
@@ -55,13 +68,17 @@ export async function planChangeset(
       today,
       matchedSessionKeys: new Set(),
     });
-    return result.ok ? result.changeset : failureReason(result.errors);
+    return result.ok
+      ? { changeset: result.changeset, version: null }
+      : failureReason(result.errors);
   }
   const stored = await readActivePlan(context);
   if (!stored) return "no_active_plan";
+  const baseVersion = proposal.base_version;
   if (
     proposal.plan_id !== stored.planId ||
-    proposal.base_version !== stored.activeVersion
+    baseVersion === null ||
+    baseVersion > stored.activeVersion
   )
     return "stale_version";
   const matches = await readSessionMatches(context, stored.planId);
@@ -75,13 +92,31 @@ export async function planChangeset(
     matchedSessionKeys,
   });
   if (!result.ok) return failureReason(result.errors);
+  if (baseVersion < stored.activeVersion) {
+    const [base, current] = await Promise.all([
+      readPlanVersion(context, stored.planId, baseVersion),
+      readPlanVersion(context, stored.planId, stored.activeVersion),
+    ]);
+    if (
+      !base ||
+      !current ||
+      !canRebase({
+        base: base.state,
+        current: current.state,
+        before: stored.state,
+        after: result.state,
+        operations: operations.data,
+      })
+    )
+      return "stale_version";
+  }
   const { input } = await loadPlanningInput(context);
   return introducedBlocks(input, stored.state, result.state, {
     version: stored.activeVersion,
     matchedSessionKeys,
   }).length > 0
     ? "validation_failed"
-    : result.changeset;
+    : { changeset: result.changeset, version: stored.activeVersion };
 }
 
 async function recordOutcome(
@@ -118,16 +153,19 @@ export async function applyAcceptedProposal(
   if (!proposal) return { ok: false, reason: "not_found" };
   if (proposal.status !== "accepted")
     return { ok: false, reason: "not_accepted" };
-  const changeset = await planChangeset(context, proposal);
-  if (typeof changeset === "string") {
-    await recordOutcome(context, proposal.id, changeset);
-    return { ok: false, reason: changeset };
+  const versioned = await versionedChangeset(context, proposal);
+  if (typeof versioned === "string") {
+    await recordOutcome(context, proposal.id, versioned);
+    return { ok: false, reason: versioned };
   }
   const { data: version, error: applyError } = await context.client.rpc(
     "apply_accepted_plan_proposal",
     {
       p_proposal_id: proposal.id,
-      p_changeset: JSON.parse(JSON.stringify(changeset)),
+      p_changeset: JSON.parse(JSON.stringify(versioned.changeset)),
+      ...(versioned.version === null
+        ? {}
+        : { p_on_version: versioned.version }),
     },
   );
   if (applyError) {

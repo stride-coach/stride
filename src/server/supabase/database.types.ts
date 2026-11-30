@@ -3135,10 +3135,19 @@ export type Database = {
         Returns: string;
       };
       allow_auth_attempt: { Args: { p_user_id: string }; Returns: boolean };
-      apply_accepted_plan_proposal: {
-        Args: { p_changeset: Json; p_proposal_id: string };
-        Returns: number;
-      };
+      apply_accepted_plan_proposal:
+        | {
+            Args: { p_changeset: Json; p_proposal_id: string };
+            Returns: number;
+          }
+        | {
+            Args: {
+              p_changeset: Json;
+              p_on_version: number;
+              p_proposal_id: string;
+            };
+            Returns: number;
+          };
       check_in_session: {
         Args: { p_plan_id: string; p_session_key: string };
         Returns: {

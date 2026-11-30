@@ -3,6 +3,7 @@
 import { useCallback, useState, useTransition } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
+import { toastUnappliedProposal } from "@/features/plans/review/unapplied";
 import { DataActivityLink as Link } from "@/features/data-activity/components/navigation";
 import { Button } from "@/components/ui/button";
 import {
@@ -68,6 +69,7 @@ function Footer({
 }) {
   const [pending, startTransition] = useTransition();
   const [running, setRunning] = useState<"accept" | "reject" | null>(null);
+  const router = useRouter();
 
   function run(
     kind: "accept" | "reject",
@@ -77,6 +79,19 @@ function Footer({
     startTransition(async () => {
       const result = await action({ proposalId: review.id });
       const id = `proposal-${review.id}`;
+      if (
+        kind === "accept" &&
+        (result.status === "stale" || result.status === "invalid")
+      ) {
+        toastUnappliedProposal({
+          id,
+          reason: result.reason,
+          title: review.title,
+          navigate: router.push,
+        });
+        setRunning(null);
+        return;
+      }
       const outcome = outcomes[result.status];
       const failure = failures[result.status];
       if (outcome) toast.success(outcome, { id });
