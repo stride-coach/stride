@@ -139,27 +139,19 @@ describe("session matching", () => {
     }
   });
 
-  it("records a substitution without an intensity ratio", () => {
-    const { matches } = matchSessions({
-      sessions: [session("a", "2026-10-13")],
-      activities: [
-        activity("bike", "2026-10-13T07:00:00", {
-          type: "cycling",
-          averageHeartRate: 140,
-        }),
-      ],
-      overrides: [],
-      today,
-    });
-    expect(matches).toEqual([
-      {
-        sessionKey: "a",
-        activityId: "bike",
-        status: "substituted",
-        confidence: 0.5,
-        compliance: { duration: 1, distance: null, intensity: null },
-      },
-    ]);
+  it("never replaces a session with another sport done the same day", () => {
+    expect(
+      matchSessions({
+        sessions: [session("legs", "2026-10-15", { sport: "strength" })],
+        activities: [
+          activity("short-run", "2026-10-15T07:00:00", {
+            durationSeconds: 900,
+          }),
+        ],
+        overrides: [],
+        today,
+      }).matches,
+    ).toEqual([]);
   });
 
   it("leaves a missed session and rest days unmatched", () => {
