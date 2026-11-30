@@ -2,17 +2,16 @@ import { isRunning } from "@/features/progress/history";
 import type { PlanSession } from "../model/plan";
 import { flatten, stepSeconds } from "../model/structure";
 
-export const matchingAlgorithmVersion = "match-v2";
+export const matchingAlgorithmVersion = "match-v3";
 
 export const matchConfidence = {
   sameDay: 0.9,
-  substituted: 0.5,
 } as const;
 
 export const completedDurationRatio = 0.8;
 
 export type SportFamily = "run" | "strength" | "cross";
-export type AutoMatchStatus = "completed" | "partial" | "substituted";
+export type AutoMatchStatus = "completed" | "partial";
 
 export type MatchActivity = {
   id: string;
@@ -126,31 +125,23 @@ function intensityRatio(
 function toMatches(
   session: PlanSession,
   activities: MatchActivity[],
-  confidence: number,
-  substituted: boolean,
 ): AutoMatch[] {
   const duration = sum(activities.map((item) => item.durationSeconds));
   const distance = sum(activities.map((item) => item.distanceMeters));
   const compliance: MatchCompliance = {
     duration: ratio(duration, session.targets.durationSeconds),
-    distance: substituted
-      ? null
-      : ratio(distance, session.targets.distanceMeters),
-    intensity: substituted
-      ? null
-      : intensityRatio(session, activities, duration, distance),
+    distance: ratio(distance, session.targets.distanceMeters),
+    intensity: intensityRatio(session, activities, duration, distance),
   };
-  const status: AutoMatchStatus = substituted
-    ? "substituted"
-    : compliance.duration !== null &&
-        compliance.duration < completedDurationRatio
+  const status: AutoMatchStatus =
+    compliance.duration !== null && compliance.duration < completedDurationRatio
       ? "partial"
       : "completed";
   return activities.map((activity) => ({
     sessionKey: session.sessionKey,
     activityId: activity.id,
     status,
-    confidence,
+    confidence: matchConfidence.sameDay,
     compliance: { ...compliance },
   }));
 }
@@ -198,20 +189,9 @@ export function matchSessions({
         !coveredActivities.has(activity.id) && day(activity) <= today,
     )
     .sort(byStart);
-  const claimed = new Set<string>();
-  const matched = new Set<string>();
   const matches: AutoMatch[] = [];
-  const available = () => free.filter((activity) => !claimed.has(activity.id));
-  const assign = (
-    session: PlanSession,
-    picked: MatchActivity[],
-    confidence: number,
-    substituted: boolean,
-  ) => {
-    if (picked.length === 0) return;
-    for (const activity of picked) claimed.add(activity.id);
-    matched.add(session.sessionKey);
-    matches.push(...toMatches(session, picked, confidence, substituted));
+  const assign = (session: PlanSession, picked: MatchActivity[]) => {
+    if (picked.length > 0) matches.push(...toMatches(session, picked));
   };
 
   const days = [...new Set(open.map((session) => session.scheduledOn))];
@@ -221,28 +201,16 @@ export function matchSessions({
         (session) =>
           session.scheduledOn === date && sessionFamily(session) === family,
       );
-      const done = available().filter(
+      const done = free.filter(
         (activity) =>
           day(activity) === date && activityFamily(activity.type) === family,
       );
-      if (planned.length === 1)
-        assign(planned[0], done, matchConfidence.sameDay, false);
+      if (planned.length === 1) assign(planned[0], done);
       else
         planned.forEach((session, index) => {
-          if (done[index])
-            assign(session, [done[index]], matchConfidence.sameDay, false);
+          if (done[index]) assign(session, [done[index]]);
         });
     }
-  }
-
-  for (const session of open) {
-    if (matched.has(session.sessionKey)) continue;
-    const substitutes = available().filter(
-      (activity) =>
-        day(activity) === session.scheduledOn &&
-        activityFamily(activity.type) !== sessionFamily(session),
-    );
-    assign(session, substitutes, matchConfidence.substituted, true);
   }
 
   return {
