@@ -89,17 +89,24 @@ export function isQuality(session: PlanSession) {
   return isRunning(session) && qualityKinds.has(session.kind);
 }
 
-export function isUltraProfile(input: ValidationInput) {
-  const primary = input.races.find(
-    (race) => race.id === input.candidate.plan.primaryRaceId,
-  );
-  const painful = (input.health?.conditions ?? []).some(
+export function isUltraTarget(
+  distanceKm: number | null | undefined,
+  conditions: readonly Pick<ConditionReport, "kind" | "status" | "severity">[],
+) {
+  const painful = conditions.some(
     (condition) =>
       condition.kind === "pain" &&
       condition.status !== "resolved" &&
       condition.severity >= thresholds.painCautionSeverity,
   );
-  return (primary?.distanceKm ?? 0) >= thresholds.ultraProfileKm && !painful;
+  return (distanceKm ?? 0) >= thresholds.ultraProfileKm && !painful;
+}
+
+export function isUltraProfile(input: ValidationInput) {
+  const primary = input.races.find(
+    (race) => race.id === input.candidate.plan.primaryRaceId,
+  );
+  return isUltraTarget(primary?.distanceKm, input.health?.conditions ?? []);
 }
 
 export function sessionDistance(session: PlanSession) {
