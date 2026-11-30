@@ -9,10 +9,10 @@
     "./agents/coach.md": {
       "kind": "agent",
       "id": "agent_01KnNH1A58RfAggYG7AkUmRR",
-      "version": "36",
-      "hash": "dca2e98850017606e910d14ab854e99d",
-      "remote_hash": "07e9aad6c7df05315692965c8824cf1a",
-      "stamp": "36"
+      "version": "37",
+      "hash": "4ee46fc572eb1590cdc58cce474df94f",
+      "remote_hash": "b36986793ff64ec105267ba6cd44e54f",
+      "stamp": "37"
     },
     "./agents/director.md": {
       "kind": "agent",
