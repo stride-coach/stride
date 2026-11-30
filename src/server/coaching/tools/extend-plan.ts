@@ -69,7 +69,7 @@ export async function checkPlanOperation(
   const blocking = rulesOf(introducedRules(after, before, "block"));
   if (blocking.length)
     throw toolError("validation_failed", { blocking, warnings });
-  return { changeset: result.changeset, warnings };
+  return { changeset: result.changeset, state: result.state, warnings };
 }
 
 export const extendPlanTool = defineTool({

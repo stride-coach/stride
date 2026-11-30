@@ -767,6 +767,40 @@ describe("create_plan_proposal", () => {
     });
   });
 
+  it("rejects back-to-back days the sessions do not contain", async () => {
+    const { client } = fakeClient(
+      {},
+      { data: { id: proposalId, status: "ready" }, error: null },
+    );
+    const outcome = await runCustomTool(
+      contextWith(client),
+      "create_plan_proposal",
+      {
+        ...proposal,
+        operations: [
+          {
+            op: "move_session",
+            sessionKey: "s-2026-10-20-1",
+            toDate: "2026-10-21",
+          },
+        ],
+        backToBackDays: ["2026-10-24"],
+      },
+    );
+    expect(outcome).toMatchObject({
+      ok: false,
+      content: {
+        code: "validation_failed",
+        details: {
+          reason: "structure_mismatch",
+          claimedBackToBackDays: ["2026-10-24"],
+          backToBackDays: [],
+        },
+      },
+    });
+    expect(client.rpc).not.toHaveBeenCalled();
+  });
+
   it("stores a valid proposal and returns its id", async () => {
     const { client } = fakeClient(
       {},
@@ -791,6 +825,11 @@ describe("create_plan_proposal", () => {
       content: {
         proposalId,
         status: "ready",
+        structure: {
+          backToBackDays: [],
+          peakWeek: { weekStart: "2026-10-19", minutes: 190 },
+          longestRun: { date: "2026-10-25", minutes: 90 },
+        },
         note: "The athlete must approve this proposal in the app.",
       },
     });
@@ -1269,6 +1308,54 @@ describe("rewrite_plan_range", () => {
         ],
       }),
     );
+  });
+
+  it("reports the back-to-back days, peak week and longest run it detected", async () => {
+    const long = (date: string, minutes: number) => ({
+      ...easy(date, minutes),
+      kind: "long" as const,
+      title: "Sortie longue",
+    });
+    const { client } = fakeClient(
+      {},
+      { data: { id: proposalId, status: "ready" }, error: null },
+    );
+    const outcome = await runCustomTool(
+      contextWith(client),
+      "rewrite_plan_range",
+      {
+        ...rewrite,
+        weeks: [
+          {
+            ...rewrite.weeks[0],
+            sessions: [
+              easy("2026-10-27", 45),
+              long("2026-10-31", 150),
+              long("2026-11-01", 100),
+            ],
+          },
+          rewrite.weeks[1],
+        ],
+        backToBackDays: ["2026-10-31"],
+      },
+    );
+    expect(outcome).toMatchObject({
+      ok: true,
+      content: {
+        structure: {
+          backToBackDays: [
+            {
+              firstDay: "2026-10-31",
+              secondDay: "2026-11-01",
+              firstMinutes: 150,
+              secondMinutes: 100,
+            },
+          ],
+          peakWeek: { weekStart: "2026-10-26", minutes: 295 },
+          longestRun: { date: "2026-10-31", minutes: 150 },
+        },
+      },
+    });
   });
 
   it("rejects a race outside the range", async () => {

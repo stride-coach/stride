@@ -11,12 +11,17 @@ import { defineTool } from "./define";
 import { toolError } from "./errors";
 import { checkPlanOperation, opinionSchema } from "./extend-plan";
 import { submitProposal } from "./plan-proposal";
+import {
+  checkStructure,
+  claimedBackToBackInput,
+  structureSchema,
+} from "./plan-structure";
 import { issuesOf, ruleSchema } from "./submit-plan";
 
 export const rewritePlanRangeTool = defineTool({
   name: "rewrite_plan_range",
   description:
-    "Propose rewriting a whole date range of the active plan, for example every week between a preparation race and the main race, while the weeks before and after stay exactly as they are. Give the first Monday to rewrite (not in the past), the last day (a Sunday or the plan's end), and every week of the range written in the plan-format skill's week format, one per Monday. The phases, week totals and sessions of the range are replaced together. Stride runs its validator and stores a proposal that the athlete approves in the app. Returns the proposal id, or the format and validation errors to fix.",
+    "Propose rewriting a whole date range of the active plan, for example every week between a preparation race and the main race, while the weeks before and after stay exactly as they are. Give the first Monday to rewrite (not in the past), the last day (a Sunday or the plan's end), and every week of the range written in the plan-format skill's week format, one per Monday. The phases, week totals and sessions of the range are replaced together. Stride runs its validator and stores a proposal that the athlete approves in the app. Returns the proposal id with the structure Stride detected in the range (back-to-back long-run days, peak week, longest run), or the format and validation errors to fix.",
   class: "propose",
   dataClasses: ["plan"],
   input: z.strictObject({
@@ -68,6 +73,7 @@ export const rewritePlanRangeTool = defineTool({
       .array(opinionSchema)
       .max(4)
       .describe("Specialist opinions this proposal relies on."),
+    backToBackDays: claimedBackToBackInput,
   }),
   output: z.strictObject({
     proposalId: z.uuid(),
@@ -75,6 +81,7 @@ export const rewritePlanRangeTool = defineTool({
     replacedSessions: z.int().nonnegative(),
     newSessions: z.int().nonnegative(),
     warnings: z.array(ruleSchema),
+    structure: structureSchema,
     note: z.string(),
   }),
   run: async (context, input) => {
@@ -107,11 +114,16 @@ export const rewritePlanRangeTool = defineTool({
     });
     if (!operation.success)
       throw toolError("invalid_plan", issuesOf(operation.error));
-    const { changeset, warnings } = await checkPlanOperation(
+    const { changeset, state, warnings } = await checkPlanOperation(
       context,
       stored,
       planning,
       operation.data,
+    );
+    const structure = checkStructure(
+      state,
+      { from: input.from, to: input.to },
+      input.backToBackDays,
     );
     const data = await submitProposal(context, {
       p_scope: "plan",
@@ -136,6 +148,7 @@ export const rewritePlanRangeTool = defineTool({
       ).length,
       newSessions: rows.sessions.length,
       warnings,
+      structure,
       note: "The athlete must approve this rewrite in the app.",
     };
   },

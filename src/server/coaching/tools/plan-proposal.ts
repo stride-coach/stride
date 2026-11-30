@@ -15,6 +15,12 @@ import type { Database } from "@/server/supabase/database.types";
 import { requireActivePlan } from "./active-plan";
 import { defineTool, type ToolContext } from "./define";
 import { toolError } from "./errors";
+import {
+  changedRange,
+  checkStructure,
+  claimedBackToBackInput,
+  structureSchema,
+} from "./plan-structure";
 
 type SubmitArgs =
   Database["public"]["Functions"]["submit_plan_proposal"]["Args"];
@@ -113,7 +119,7 @@ function targetKeys(operations: PlanOperation[], addedKeys: string[]) {
 export const createPlanProposalTool = defineTool({
   name: "create_plan_proposal",
   description:
-    "Submit a change to the active plan as a proposal. Nothing changes until the athlete approves it in the app. The server validates the operations against the plan and returns the proposal id or the validation errors.",
+    "Submit a change to the active plan as a proposal. Nothing changes until the athlete approves it in the app. The server validates the operations against the plan and returns the proposal id with the structure Stride detected in the changed weeks (back-to-back long-run days, peak week, longest run), or the validation errors.",
   class: "propose",
   dataClasses: ["plan"],
   input: z.strictObject({
@@ -161,10 +167,12 @@ export const createPlanProposalTool = defineTool({
       .describe(
         "athlete when the athlete asked for this change in the conversation, staff when the staff proposes it on its own.",
       ),
+    backToBackDays: claimedBackToBackInput,
   }),
   output: z.strictObject({
     proposalId: z.uuid(),
     status: z.string(),
+    structure: structureSchema.optional(),
     note: z.string(),
   }),
   run: async (context, proposal) => {
@@ -230,6 +238,10 @@ export const createPlanProposalTool = defineTool({
         });
       throw toolError("validation_failed", { errors: result.errors });
     }
+    const range = changedRange(stored.state, result.changeset);
+    const structure = range
+      ? checkStructure(result.state, range, proposal.backToBackDays)
+      : null;
     const data = await submitProposal(context, {
       p_scope: "session",
       p_origin: proposal.origin,
@@ -258,6 +270,7 @@ export const createPlanProposalTool = defineTool({
     return {
       proposalId: data.id,
       status: data.status,
+      ...(structure ? { structure } : {}),
       note: "The athlete must approve this proposal in the app.",
     };
   },
