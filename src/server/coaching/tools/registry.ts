@@ -29,6 +29,7 @@ import { rewritePlanRangeTool } from "./rewrite-plan-range";
 import { reportStepTool } from "./report-step";
 import { readSeasonCalendarTool } from "./season-calendar";
 import { submitPlanTool } from "./submit-plan";
+import { computeVolumeRampTool } from "./volume-ramp";
 
 export type RegisteredTool = Omit<CoachingTool, "run"> & {
   run?: (context: ToolContext, input: never) => Promise<unknown>;
@@ -58,6 +59,7 @@ export const coachingTools = [
   readRaceNutritionTool,
   proposeRaceNutritionTool,
   readGearTool,
+  computeVolumeRampTool,
 ] as const satisfies readonly RegisteredTool[];
 
 export type CoachingToolName = (typeof coachingTools)[number]["name"];
@@ -78,6 +80,7 @@ export const agentTools = {
     "rewrite_plan_range",
     "read_gear",
     "record_athlete_fact",
+    "compute_volume_ramp",
   ],
   medical: [
     "read_athlete_context",
