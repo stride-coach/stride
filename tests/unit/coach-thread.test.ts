@@ -3,8 +3,6 @@ import {
   dayLabel,
   listDateLabel,
   staffReads,
-  suiviParticipants,
-  suiviTimeline,
   threadParticipants,
   threadStatus,
 } from "../../src/features/coach/conversations";
@@ -238,19 +236,6 @@ describe("thread view model", () => {
       blocks: [{ type: "text", text: "@Jules Tu peux courir à plat." }],
     });
     expect(JSON.stringify(entries)).not.toContain("Limites");
-    expect(suiviParticipants(defaultStaff, items)[1]).toMatchObject({
-      messages: 2,
-    });
-    expect(
-      suiviTimeline({
-        staff: defaultStaff,
-        items,
-        status: null,
-        pendingToolUseId: null,
-        proposalStatuses: {},
-        timeZone: tz,
-      }).filter((step) => step.label === "Réponse de Santé"),
-    ).toHaveLength(1);
   });
 
   it("reads old athlete rows without attachments and keeps sent ones", () => {
@@ -496,107 +481,12 @@ describe("conversations", () => {
     );
   });
 
-  it("summarizes participants, reads, preview and timeline for Suivi", () => {
+  it("summarizes participants and reads", () => {
     expect(threadParticipants(consultDone)).toEqual(["coach", "medical"]);
     expect(staffReads(consultDone)).toEqual([
       "Signalements · 14 jours",
       "Profil et contexte",
     ]);
-    expect(suiviParticipants(defaultStaff, answered)).toEqual([
-      { agent: "coach", role: "Mène", messages: 0 },
-      { agent: "medical", role: "Consulté", messages: 2 },
-    ]);
-    const steps = suiviTimeline({
-      staff: defaultStaff,
-      items: consultDone,
-      status: "question",
-      pendingToolUseId: "sevt_ask",
-      proposalStatuses: {},
-      timeZone: tz,
-    });
-    expect(steps.map((step) => [step.label, step.state])).toEqual([
-      ["Ta demande", "done"],
-      ["Réponse du Coach", "done"],
-      ["Le Coach passe la main à Santé", "done"],
-      ["Question de Santé", "current"],
-      ["Réponse de Santé", "upcoming"],
-    ]);
-  });
-
-  it("follows every turn of the thread in Déroulé", () => {
-    const items: ThreadItem[] = [
-      ...consultDone,
-      { kind: "answer", at: at(5), toolUseId: "sevt_ask", text: "Non" },
-      { kind: "coach", at: at(6), text: "Je relance Inès." },
-      {
-        kind: "consult_request",
-        at: at(6),
-        thread: "sthr_m",
-        agent: "medical",
-        text: "No downhill pain.",
-      },
-      {
-        kind: "consult_reply",
-        at: at(7),
-        thread: "sthr_m",
-        agent: "medical",
-        text: "Fine.",
-      },
-      { kind: "coach", at: at(8), text: "**Verdict** : on continue." },
-      {
-        kind: "proposal",
-        at: at(9),
-        proposalId,
-        scope: "session",
-        title: "Séance allégée",
-        summary: null,
-        opinions: [],
-      },
-    ];
-    const timeline = (
-      status: "working" | "proposal" | null,
-      decided?: string,
-    ) =>
-      suiviTimeline({
-        staff: defaultStaff,
-        items,
-        status,
-        pendingToolUseId: null,
-        proposalStatuses: decided ? { [proposalId]: decided } : {},
-        timeZone: tz,
-      }).map((step) => [step.label, step.state]);
-    expect(timeline("proposal")).toEqual([
-      ["Ta demande", "done"],
-      ["Réponse du Coach", "done"],
-      ["Le Coach passe la main à Santé", "done"],
-      ["Question de Santé", "done"],
-      ["Ta réponse à Santé", "done"],
-      ["Le Coach passe la main à Santé", "done"],
-      ["Réponse de Santé", "done"],
-      ["Réponse du Coach", "done"],
-      ["Proposition du staff", "done"],
-      ["À toi de décider", "current"],
-    ]);
-    expect(timeline(null, "applied").at(-1)).toEqual([
-      "Ta décision",
-      "current",
-    ]);
-    const last = suiviTimeline({
-      staff: defaultStaff,
-      items,
-      status: null,
-      pendingToolUseId: null,
-      proposalStatuses: { [proposalId]: "applied" },
-      timeZone: tz,
-    }).at(-1);
-    expect(last).toMatchObject({ tone: "neutral", hint: "Dernière étape" });
-    const working = timeline("working", "applied");
-    expect(working.slice(-3)).toEqual([
-      ["Ta décision", "done"],
-      ["Le staff travaille", "current"],
-      ["Réponse du Coach", "upcoming"],
-    ]);
-    expect(working.filter(([, state]) => state === "current")).toHaveLength(1);
   });
 });
 

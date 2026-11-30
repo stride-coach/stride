@@ -505,7 +505,7 @@ test("suggested replies send from the keyboard and hide while the staff works", 
     const style = getComputedStyle(element);
     return [style.minHeight, style.fontSize];
   });
-  expect(replyStyle).toEqual(["32px", "13px"]);
+  expect(replyStyle).toEqual(["28px", "13px"]);
   await page.screenshot({ path: "test-results/coach-replies-desktop.png" });
 
   let posted: unknown = null;

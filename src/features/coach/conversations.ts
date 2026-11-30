@@ -1,5 +1,5 @@
 import type { ThreadItem } from "./items";
-import type { Staff, StaffAgent } from "./staff";
+import { staffAgents, type StaffAgent } from "./staff";
 import { proposalCardStatus } from "./thread";
 
 export const turnStaleMs = 15 * 60 * 1000;
@@ -145,78 +145,6 @@ export function sameDay(first: string, second: string, timeZone: string) {
   );
 }
 
-export type SuiviCard = {
-  tone: "accent" | "warning" | "success" | "muted";
-  title: string;
-  detail: string;
-};
-
-export function suiviCard(staff: Staff, status: ThreadStatus): SuiviCard {
-  switch (status) {
-    case "working":
-      return {
-        tone: "accent",
-        title: "Le staff travaille",
-        detail: "Le Coach te répond dès que la concertation est terminée.",
-      };
-    case "question":
-      return {
-        tone: "warning",
-        title: "Question pour toi",
-        detail: "Le staff attend ta réponse pour continuer.",
-      };
-    case "proposal":
-      return {
-        tone: "warning",
-        title: "Proposition à valider",
-        detail: "Le plan ne change pas tant que tu n’as pas décidé.",
-      };
-    case "applied":
-      return {
-        tone: "success",
-        title: "Proposition appliquée",
-        detail: "Ton plan a été mis à jour.",
-      };
-    case "closed":
-      return {
-        tone: "muted",
-        title: "Sujet clos",
-        detail: "Il reste lisible. Écris dans le fil principal pour continuer.",
-      };
-    default:
-      return {
-        tone: "muted",
-        title: "Rien en attente",
-        detail: "Aucune décision n’attend ta réponse.",
-      };
-  }
-}
-
-export type SuiviParticipant = {
-  agent: StaffAgent;
-  role: string;
-  messages: number;
-};
-
-export function suiviParticipants(
-  staff: Staff,
-  items: readonly ThreadItem[],
-): SuiviParticipant[] {
-  const shown = staffMessages(items);
-  return threadParticipants(items).map((agent) => {
-    const messages = items.filter((item) =>
-      item.kind === "consult_reply" || item.kind === "staff_message"
-        ? shown.has(item) && item.agent === agent
-        : item.kind === "question" && item.askedFor === agent,
-    ).length;
-    return {
-      agent,
-      role: agent === "coach" ? "Mène" : "Consulté",
-      messages,
-    };
-  });
-}
-
 export function staffRepliedAt(
   items: readonly ThreadItem[],
   agent: StaffAgent,
@@ -245,192 +173,53 @@ export function messagesLabel(count: number) {
   return count === 1 ? "1 message" : `${count} messages`;
 }
 
-export type TimelineStep = {
-  key: string;
+export type StaffStatus = {
+  agent: StaffAgent;
   label: string;
-  detail: string | null;
-  at: string | null;
-  state: "done" | "current" | "upcoming";
-  tone: "accent" | "warning" | "neutral" | null;
-  hint: string | null;
+  idle: boolean;
 };
 
-export function suiviTimeline(input: {
-  staff: Staff;
+function openConsults(items: readonly ThreadItem[]) {
+  const open = new Map<string, StaffAgent>();
+  for (const item of items) {
+    if (item.kind === "athlete" || item.kind === "answer") open.clear();
+    if (item.kind === "consult_request") open.set(item.thread, item.agent);
+    if (
+      item.kind === "consult_reply" ||
+      item.kind === "staff_message" ||
+      item.kind === "consult_end"
+    )
+      open.delete(item.thread);
+  }
+  return new Set(open.values());
+}
+
+export function staffStatuses({
+  items,
+  status,
+  timeZone,
+}: {
   items: readonly ThreadItem[];
   status: ThreadStatus;
-  pendingToolUseId: string | null;
-  proposalStatuses: Readonly<Record<string, string>>;
   timeZone: string;
-}): TimelineStep[] {
-  const steps: TimelineStep[] = [];
-  const at = (iso: string) => timeLabel(iso, input.timeZone);
-  const answered = new Set(
-    input.items.flatMap((item) =>
-      item.kind === "answer" ? [item.toolUseId] : [],
-    ),
-  );
-  const askedFor = new Map(
-    input.items.flatMap((item) =>
-      item.kind === "question"
-        ? [[item.toolUseId, item.askedFor] as const]
-        : [],
-    ),
-  );
-  let awaitingFrom: StaffAgent = "coach";
-  const lastCoach = new Set<number>();
-  let segmentCoach = -1;
-  input.items.forEach((item, index) => {
-    if (item.kind === "athlete" || item.kind === "answer") {
-      if (segmentCoach >= 0) lastCoach.add(segmentCoach);
-      segmentCoach = -1;
-    }
-    if (item.kind === "coach" && item.text.trim()) segmentCoach = index;
-  });
-  if (segmentCoach >= 0) lastCoach.add(segmentCoach);
-
-  const done = (
-    key: string,
-    label: string,
-    iso: string | null,
-    detail: string | null = null,
-  ) =>
-    steps.push({
-      key,
-      label,
-      detail,
-      at: iso ? at(iso) : null,
-      state: "done",
-      tone: null,
-      hint: null,
-    });
-  let awaitingAnswer = false;
-  let consulted = new Set<string>();
-  let replied = new Set<string>();
-
-  input.items.forEach((item, index) => {
-    const key = `step-${index}`;
-    switch (item.kind) {
-      case "athlete":
-      case "answer": {
-        consulted = new Set();
-        replied = new Set();
-        const target =
-          item.kind === "answer" ? askedFor.get(item.toolUseId) : undefined;
-        done(
-          key,
-          item.kind === "athlete"
-            ? "Ta demande"
-            : target && target !== "coach"
-              ? `Ta réponse ${input.staff[target].to}`
-              : "Ta réponse",
-          item.at,
-        );
-        break;
-      }
-      case "consult_request":
-        if (consulted.has(item.thread)) break;
-        consulted.add(item.thread);
-        done(
-          key,
-          `Le Coach passe la main ${input.staff[item.agent].to}`,
-          item.at,
-          input.staff[item.agent].name,
-        );
-        break;
-      case "consult_reply":
-      case "staff_message":
-        if (replied.has(item.thread)) break;
-        replied.add(item.thread);
-        done(key, `Réponse ${input.staff[item.agent].of}`, item.at);
-        break;
-      case "question": {
-        const current =
-          item.toolUseId === input.pendingToolUseId &&
-          !answered.has(item.toolUseId);
-        if (current) {
-          awaitingAnswer = true;
-          awaitingFrom = item.askedFor;
+}): StaffStatus[] {
+  const working = status === "working";
+  const fresh = items.length === 0 && !working;
+  const thinking = working ? openConsults(items) : new Set<StaffAgent>();
+  return staffAgents.map((agent) => {
+    if (fresh) return { agent, label: "Prêt", idle: false };
+    if (working && agent === "coach")
+      return { agent, label: "Te répond", idle: false };
+    if (thinking.has(agent)) return { agent, label: "Réfléchit", idle: false };
+    const repliedAt = staffRepliedAt(items, agent);
+    return repliedAt
+      ? {
+          agent,
+          label: `A répondu à ${timeLabel(repliedAt, timeZone)}`,
+          idle: false,
         }
-        steps.push({
-          key,
-          label: `Question ${input.staff[item.askedFor].of}`,
-          detail: current ? item.question : null,
-          at: at(item.at),
-          state: current ? "current" : "done",
-          tone: current ? "warning" : null,
-          hint: null,
-        });
-        break;
-      }
-      case "coach":
-        if (lastCoach.has(index))
-          done(key, `Réponse ${input.staff.coach.of}`, item.at);
-        break;
-      case "proposal": {
-        const card = proposalCardStatus(
-          input.proposalStatuses[item.proposalId],
-        );
-        done(key, "Proposition du staff", item.at, item.title);
-        if (card === "pending" || card === "applying")
-          steps.push({
-            key: `${key}-decision`,
-            label: "À toi de décider",
-            detail: card === "applying" ? "Application en cours" : null,
-            at: null,
-            state: "current",
-            tone: "warning",
-            hint: null,
-          });
-        else
-          done(
-            `${key}-decision`,
-            "Ta décision",
-            null,
-            card === "applied"
-              ? "Appliquée"
-              : card === "rejected"
-                ? "Refusée"
-                : "Plus applicable",
-          );
-        break;
-      }
-      case "error":
-        done(key, "Réponse interrompue", item.at);
-        break;
-    }
+      : { agent, label: "En veille", idle: true };
   });
-  if (input.status === "working")
-    steps.push({
-      key: "working",
-      label: "Le staff travaille",
-      detail: null,
-      at: null,
-      state: "current",
-      tone: "accent",
-      hint: null,
-    });
-  const current = steps.find((step) => step.state === "current");
-  if (input.status === "working" || awaitingAnswer)
-    steps.push({
-      key: "upcoming-answer",
-      label: `Réponse ${input.staff[awaitingFrom].of}`,
-      detail: null,
-      at: null,
-      state: "upcoming",
-      tone: null,
-      hint: null,
-    });
-  else if (!current && steps.length) {
-    const last = steps[steps.length - 1];
-    steps[steps.length - 1] = {
-      ...last,
-      state: "current",
-      tone: "neutral",
-      hint: "Dernière étape",
-    };
-  }
-  return steps;
 }
 
 export function staffReads(items: readonly ThreadItem[]) {

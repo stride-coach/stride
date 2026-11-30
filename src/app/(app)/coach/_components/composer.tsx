@@ -356,7 +356,7 @@ export function Composer({
         void submit();
       }}
       className={cn(
-        "relative z-30 mx-auto flex w-full max-w-180 flex-col gap-2.5 px-3 pt-2 max-md:data-[keyboard=open]:pb-(--keyboard-inset) md:border-t md:border-border md:px-5 md:pt-3 md:pb-4",
+        "relative z-30 flex w-full flex-col gap-2.5 px-3 pt-2 max-md:data-[keyboard=open]:pb-(--keyboard-inset) md:border-t md:border-border md:px-[max(1.25rem,calc((100%_-_45rem)/2))] md:pt-3 md:pb-4",
         className,
       )}
     >

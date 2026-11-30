@@ -275,7 +275,7 @@ function ClosedNotice({
   const [confirming, setConfirming] = useState(false);
   const limit = conversation.closedAt === null;
   return (
-    <div className="mx-auto flex w-full max-w-180 flex-col gap-2 border-t border-border px-4 py-4 md:px-5">
+    <div className="mx-auto flex w-full max-w-190 flex-col gap-2 border-t border-border px-4 py-4 md:px-5">
       <p className="text-secondary-foreground">
         {limit
           ? "Ce sujet a atteint sa limite. Clos-le pour garder son résumé et ses décisions dans le fil principal."
@@ -873,13 +873,7 @@ function ConversationPane({
   const lead = topicLead(items);
   const asideTitle = main ? "Suivi de la conversation" : "Ce sujet";
   const aside = main ? (
-    <SuiviPanel
-      items={suiviItems}
-      status={status}
-      pendingToolUseId={pendingQuestion}
-      proposalStatuses={proposalStatuses}
-      timeZone={timeZone}
-    />
+    <SuiviPanel items={suiviItems} status={status} timeZone={timeZone} />
   ) : (
     <TopicAside
       race={race}
@@ -889,18 +883,17 @@ function ConversationPane({
       closed={conversation.closedAt !== null}
     />
   );
-  const asideButton =
-    !main || !empty ? (
-      <Button
-        variant="outline"
-        size="icon"
-        aria-label={asideTitle}
-        onClick={() => setAsideOpen(true)}
-        className="max-md:size-control-touch xl:hidden"
-      >
-        <ListIcon aria-hidden="true" />
-      </Button>
-    ) : null;
+  const asideButton = !main ? (
+    <Button
+      variant="outline"
+      size="icon"
+      aria-label={asideTitle}
+      onClick={() => setAsideOpen(true)}
+      className="max-md:size-control-touch xl:hidden"
+    >
+      <ListIcon aria-hidden="true" />
+    </Button>
+  ) : null;
   const topicMenu =
     !main && threadId ? (
       <TopicActions
@@ -1471,26 +1464,29 @@ export function CoachScreen({
           ) : null
         }
         topicsBar={(extra) => (
-          <div className="flex shrink-0 items-center gap-2 border-b border-border px-4 py-2 md:hidden">
+          <div className="flex min-h-10 shrink-0 items-center gap-2 border-b border-border pr-1.5 pl-2.5 md:hidden">
             <Button
-              variant="outline"
+              variant="ghost"
               aria-haspopup="dialog"
               onClick={() => setSheetOpen(true)}
-              className="min-w-0 flex-1 justify-between font-normal"
+              className="min-h-control-touch min-w-0 justify-start gap-1 px-1.5 font-normal"
             >
-              <span className="truncate font-medium">{title}</span>
-              <span className="flex shrink-0 items-center gap-1 text-muted-foreground">
+              <span className="truncate font-semibold text-foreground">
+                {title}
+              </span>
+              <span className="flex shrink-0 items-center gap-0.5 text-muted-foreground">
+                <span aria-hidden="true">·</span>
                 {topicsCountLabel(openTopics)}
                 <ChevronDownIcon aria-hidden="true" />
               </span>
             </Button>
             <Button
               ref={mobileTrigger}
-              variant="outline"
+              variant="ghost"
               size="icon"
               aria-label="Rechercher"
               onClick={openSearch}
-              className="max-md:size-control-touch"
+              className="ml-auto size-control-touch text-secondary-foreground"
             >
               <SearchIcon aria-hidden="true" />
             </Button>
