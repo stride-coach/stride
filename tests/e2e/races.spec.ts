@@ -154,6 +154,12 @@ for (const viewport of [
       .getByRole("group", { name: "Ce que tu en attends" })
       .getByRole("button", { name: "Répétition générale" })
       .click();
+    await expect(
+      page.getByRole("button", { name: "Alimentation de course" }),
+    ).toHaveAttribute("aria-pressed", "true");
+    await expect(
+      page.getByRole("button", { name: "Départ de nuit" }),
+    ).toHaveAttribute("aria-pressed", "false");
     await page.getByRole("button", { name: "Départ de nuit" }).click();
     await page
       .getByRole("textbox", { name: "Autre chose à tester" })

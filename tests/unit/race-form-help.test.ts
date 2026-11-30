@@ -3,6 +3,7 @@ import {
   formatRaceDateField,
   gpxSummary,
   priorityComment,
+  suggestedTestPicks,
   tailoredTests,
 } from "@/features/races/race-form-help";
 
@@ -48,6 +49,44 @@ describe("race form help", () => {
       ),
     ).toBe(base);
     expect(tailoredTests("trail", null, base)).toBe(base);
+  });
+
+  it("picks four suggestions to test, night gear only for a night start", () => {
+    const suggestions = [
+      "Alimentation de course",
+      "Départ de nuit",
+      "Frontale et batterie",
+      "Sac de course",
+      "Allure objectif",
+      "Marche dans les côtes",
+    ];
+    expect(suggestedTestPicks(suggestions, 6 * 60 + 30)).toEqual([
+      "Alimentation de course",
+      "Départ de nuit",
+      "Frontale et batterie",
+      "Sac de course",
+    ]);
+    expect(suggestedTestPicks(suggestions, 21 * 60)).toEqual([
+      "Alimentation de course",
+      "Départ de nuit",
+      "Frontale et batterie",
+      "Sac de course",
+    ]);
+    expect(suggestedTestPicks(suggestions, 9 * 60)).toEqual([
+      "Alimentation de course",
+      "Sac de course",
+      "Allure objectif",
+      "Marche dans les côtes",
+    ]);
+    expect(suggestedTestPicks(suggestions, null)).toEqual([
+      "Alimentation de course",
+      "Sac de course",
+      "Allure objectif",
+      "Marche dans les côtes",
+    ]);
+    expect(suggestedTestPicks(["Échauffement"], null)).toEqual([
+      "Échauffement",
+    ]);
   });
 
   it("comments the chosen priority", () => {
