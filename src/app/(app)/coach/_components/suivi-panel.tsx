@@ -50,29 +50,32 @@ export function SuiviPanel({
   });
   const reads = staffReadRows(items, timeZone);
   const participants = suiviParticipants(staff, items);
+  const fresh = items.length === 0 && status !== "working";
   return (
     <div className="flex flex-col">
-      <section aria-labelledby="suivi-status" className={panelSection}>
-        <h2 id="suivi-status" className={panelHeading}>
-          Suivi
-        </h2>
-        <div className="flex items-start gap-2">
-          <span
-            aria-hidden="true"
-            className={cn(
-              "mt-1.5 size-1.5 shrink-0 rounded-full",
-              dotTone[card.tone],
-              status === "working" && "motion-safe:animate-pulse",
-            )}
-          />
-          <span className="flex flex-col gap-0.5">
-            <span className="font-medium">{card.title}</span>
-            <span className="text-label text-muted-foreground">
-              {card.detail}
+      {!fresh && (
+        <section aria-labelledby="suivi-status" className={panelSection}>
+          <h2 id="suivi-status" className={panelHeading}>
+            Suivi
+          </h2>
+          <div className="flex items-start gap-2">
+            <span
+              aria-hidden="true"
+              className={cn(
+                "mt-1.5 size-1.5 shrink-0 rounded-full",
+                dotTone[card.tone],
+                status === "working" && "motion-safe:animate-pulse",
+              )}
+            />
+            <span className="flex flex-col gap-0.5">
+              <span className="font-medium">{card.title}</span>
+              <span className="text-label text-muted-foreground">
+                {card.detail}
+              </span>
             </span>
-          </span>
-        </div>
-      </section>
+          </div>
+        </section>
+      )}
       <section aria-labelledby="suivi-staff" className={panelSection}>
         <h2 id="suivi-staff" className={panelHeading}>
           Ton staff
@@ -106,11 +109,13 @@ export function SuiviPanel({
                     {staff[agent].name}
                   </span>
                   <span className="text-label text-muted-foreground">
-                    {repliedAt
-                      ? `A répondu à ${timeLabel(repliedAt, timeZone)}`
-                      : participant
-                        ? participant.role
-                        : "En veille"}
+                    {fresh
+                      ? "Prêt"
+                      : repliedAt
+                        ? `A répondu à ${timeLabel(repliedAt, timeZone)}`
+                        : participant
+                          ? participant.role
+                          : "En veille"}
                   </span>
                 </span>
                 {participant && (
@@ -228,15 +233,16 @@ export function SuiviPanel({
             ))}
           </dl>
         ) : (
-          <span className="text-label text-muted-foreground">
-            Aucune donnée lue pour l’instant.
-          </span>
+          <p className="text-label text-muted-foreground">
+            Rien pour l’instant. Ici s’affichera ce que le staff a consulté pour
+            te répondre.
+          </p>
         )}
-        <span className="text-label text-muted-foreground">
-          Le staff lit tes données Garmin et ton ressenti. Il propose, tu
-          décides. Il ne pose pas de diagnostic.
-        </span>
       </section>
+      <p className={cn(panelSection, "text-label text-muted-foreground")}>
+        Le staff lit tes données Garmin et ton ressenti. Il propose, tu décides.
+        Il ne pose pas de diagnostic.
+      </p>
     </div>
   );
 }

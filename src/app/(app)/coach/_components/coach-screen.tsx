@@ -889,18 +889,18 @@ function ConversationPane({
       closed={conversation.closedAt !== null}
     />
   );
-  const showAside = !main || !empty || searchPanel !== null;
-  const asideButton = showAside ? (
-    <Button
-      variant="outline"
-      size="icon"
-      aria-label={asideTitle}
-      onClick={() => setAsideOpen(true)}
-      className="max-md:size-control-touch xl:hidden"
-    >
-      <ListIcon aria-hidden="true" />
-    </Button>
-  ) : null;
+  const asideButton =
+    !main || !empty ? (
+      <Button
+        variant="outline"
+        size="icon"
+        aria-label={asideTitle}
+        onClick={() => setAsideOpen(true)}
+        className="max-md:size-control-touch xl:hidden"
+      >
+        <ListIcon aria-hidden="true" />
+      </Button>
+    ) : null;
   const topicMenu =
     !main && threadId ? (
       <TopicActions
@@ -1062,14 +1062,12 @@ function ConversationPane({
             />
           )}
         </section>
-        {showAside && (
-          <aside
-            aria-label={searchPanel ? "Résultats de la recherche" : asideTitle}
-            className="hidden w-panel shrink-0 overflow-y-auto border-l border-border px-5 py-4.5 xl:block"
-          >
-            {searchPanel ?? aside}
-          </aside>
-        )}
+        <aside
+          aria-label={searchPanel ? "Résultats de la recherche" : asideTitle}
+          className="hidden w-panel shrink-0 overflow-y-auto border-l border-border px-5 py-4.5 xl:block"
+        >
+          {searchPanel ?? aside}
+        </aside>
       </div>
       <Sheet open={asideOpen} onOpenChange={setAsideOpen}>
         <SheetContent
