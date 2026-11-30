@@ -17,6 +17,7 @@ export type Measure = {
   value: number | null;
   baseline: number | null;
   since: string | null;
+  latestOn: string | null;
   trend: Trend;
   sparkline: (number | null)[];
   samples: number;
@@ -117,6 +118,16 @@ function windowMeasure(
   const window = comparisonWindow(start, today);
   const currentStart = addDays(today, -(window - 1));
   const value = windowMedian(inRange, currentStart, today, minimum);
+  const latestOn =
+    value === null
+      ? null
+      : inRange
+          .filter((sample) => sample.day >= currentStart)
+          .reduce<string | null>(
+            (latest, sample) =>
+              latest === null || sample.day > latest ? sample.day : latest,
+            null,
+          );
   const first = inRange.reduce<string | null>(
     (earliest, sample) =>
       earliest === null || sample.day < earliest ? sample.day : earliest,
@@ -133,6 +144,7 @@ function windowMeasure(
     value,
     baseline,
     since: baseline === null ? null : first,
+    latestOn,
     trend: classify(delta, threshold, lowerIsBetter),
     sparkline: sparkline(inRange, start, today),
     samples: inRange.length,
@@ -253,6 +265,7 @@ function driftMeasure(
     value,
     baseline,
     since: baseline === null ? null : runs[0].day,
+    latestOn: runs.at(-1)?.day ?? null,
     trend,
     sparkline: sparkline(
       runs.map((run) => ({ day: run.day, value: run.drift })),
@@ -328,6 +341,7 @@ export function fitnessMeasures({
       value: vo2Value,
       baseline: vo2Baseline,
       since: vo2Baseline === null ? null : vo2InRange[0].day,
+      latestOn: vo2InRange.at(-1)?.day ?? null,
       trend: classify(
         vo2Value !== null && vo2Baseline !== null
           ? vo2Value - vo2Baseline

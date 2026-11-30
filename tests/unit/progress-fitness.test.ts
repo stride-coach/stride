@@ -212,7 +212,7 @@ describe("fitness measures", () => {
     const laps: ProgressLap[] = [];
     for (let index = 0; index < 4; index++) {
       const id = `quality-${index}`;
-      activities.push(run(id, addDays(today, -index * 3)));
+      activities.push(run(id, addDays(today, -2 - index * 3)));
       for (let rep = 0; rep < 6; rep++)
         laps.push(
           lap(id, rep, { distance: 750, duration: 180, heartRate: 170 }),
@@ -228,6 +228,7 @@ describe("fitness measures", () => {
       today,
     });
     expect(measures.threshold.value).toBe(262);
+    expect(measures.threshold.latestOn).toBe(addDays(today, -2));
   });
 
   it("flags rising long-run drift", () => {

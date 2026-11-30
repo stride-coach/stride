@@ -113,8 +113,11 @@ export const loadPlanningInput = cache(
       constraints,
       targets: {
         flatLapThresholdPace:
-          measures.threshold.value !== null
-            ? { secondsPerKm: measures.threshold.value, asOf: today }
+          measures.threshold.value !== null && measures.threshold.latestOn
+            ? {
+                secondsPerKm: measures.threshold.value,
+                asOf: measures.threshold.latestOn,
+              }
             : null,
         garminLactateThreshold: garmin,
         bestEfforts: records.efforts.map((effort) => ({

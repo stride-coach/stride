@@ -8,7 +8,7 @@ import {
   type IntensityPaces,
 } from "../model/structure";
 
-export const targetsVersion = "2026-10-14";
+export const targetsVersion = "2026-11-30";
 
 export type TargetConfidence = "high" | "medium" | "low";
 
@@ -61,6 +61,7 @@ const talkTest: Record<Intensity, string> = {
 };
 
 const minimumEffortMeters = 3_000;
+const raceFloorMaximumMeters = 10_000;
 const thresholdVo2Share = 0.88;
 const flatLapTolerance = 0.05;
 
@@ -223,6 +224,26 @@ function effortThresholdPace(input: TargetsInput): PaceCandidate | null {
     : null;
 }
 
+function raceFloorPace(input: TargetsInput): PaceCandidate | null {
+  return (
+    input.bestEfforts
+      .filter(
+        (effort) =>
+          effort.meters >= minimumEffortMeters &&
+          effort.meters <= raceFloorMaximumMeters &&
+          effort.seconds > 0,
+      )
+      .flatMap((effort) => {
+        const source = datedSource("best_effort", effort.asOf, input.today);
+        return source
+          ? [{ secondsPerKm: effort.seconds / (effort.meters / 1000), source }]
+          : [];
+      })
+      .sort((first, second) => second.secondsPerKm - first.secondsPerKm)[0] ??
+    null
+  );
+}
+
 function vo2ThresholdPace(input: TargetsInput): PaceCandidate | null {
   const vo2 = input.vo2Max;
   if (!vo2 || !(vo2.value > 0)) return null;
@@ -290,11 +311,12 @@ export function trainingTargets(input: TargetsInput): TrainingTargets {
   const garmin = garminThresholdPace(input);
   const effort = effortThresholdPace(input);
   const vo2 = vo2ThresholdPace(input);
+  const measured = [garmin, effort].filter((candidate) => candidate !== null);
   const laps = flatLapThresholdPace(
     input,
-    [garmin, effort, vo2].filter((candidate) => candidate !== null),
+    measured.length > 0 ? measured : vo2 ? [vo2] : [],
   );
-  const pace =
+  const candidate =
     [laps, garmin]
       .filter((candidate) => candidate !== null)
       .sort((first, second) =>
@@ -302,6 +324,11 @@ export function trainingTargets(input: TargetsInput): TrainingTargets {
       )[0] ??
     effort ??
     vo2;
+  const floor = raceFloorPace(input);
+  const pace =
+    candidate && floor && candidate.secondsPerKm < floor.secondsPerKm
+      ? floor
+      : candidate;
   const heartRate = heartRateReference(input);
   const intensityTargets = Object.fromEntries(
     intensities.map((intensity) => {
