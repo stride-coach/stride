@@ -920,7 +920,7 @@ export function ThreadLog({
       <div
         role="log"
         aria-label="Messages"
-        className="mx-auto flex w-full max-w-180 flex-col gap-5.5 px-4 pt-4.5 pb-6 md:px-5"
+        className="mx-auto flex w-full max-w-190 flex-col gap-5.5 px-4 pt-4.5 pb-6 md:px-5"
       >
         {older && (
           <div className="text-center">
@@ -1033,7 +1033,7 @@ export function StaffWorking({
     <div
       role="status"
       aria-live="polite"
-      className="mx-auto w-full max-w-180 px-4 pb-4 md:px-5"
+      className="mx-auto w-full max-w-190 px-4 pb-4 md:px-5"
     >
       <StaffRow agent="coach" state={label.writing ? "speak" : "think"}>
         <span className="flex flex-wrap items-baseline gap-2 text-secondary-foreground">

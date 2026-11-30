@@ -12,7 +12,7 @@ function ThreadLogLoading() {
   return (
     <div
       aria-hidden="true"
-      className="mx-auto flex w-full max-w-180 flex-col gap-6 px-4 pt-4.5 pb-6 md:px-5"
+      className="mx-auto flex w-full max-w-190 flex-col gap-6 px-4 pt-4.5 pb-6 md:px-5"
     >
       <Skeleton className="h-10 w-3/5 self-end rounded-lg" />
       <div className="flex gap-3">
@@ -39,7 +39,7 @@ function ThreadLogLoading() {
 
 function ComposerLoading() {
   return (
-    <div className="mx-auto flex w-full max-w-180 flex-col gap-2.5 border-t border-border bg-background px-4 pt-3 pb-3 md:bg-transparent md:px-5 md:pb-4">
+    <div className="flex w-full flex-col gap-2.5 border-t border-border bg-background px-4 pt-3 pb-3 md:bg-transparent md:px-[max(1.25rem,calc((100%_-_45rem)/2))] md:pb-4">
       <Skeleton aria-hidden="true" className="h-11 w-full rounded-lg md:h-10" />
     </div>
   );
