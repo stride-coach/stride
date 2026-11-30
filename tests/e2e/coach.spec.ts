@@ -249,7 +249,7 @@ test("a main-thread message asks Santé and stays in the main thread", async ({
       }),
       item("consult_end", { thread: "sthr_calf", agent: "medical" }),
       item("coach", {
-        text: "**Santé est rassurante** : on reste en facile.\n\n- footing\n- étirements",
+        text: "**Santé est rassurante** : on reste en facile.\n\n- footing\n- étirements\n\n| Semaine | Nouveau plan | Ancien plan |\n|---|---|---|\n| 23/11 | 4 h | 4 h 15 |",
       }),
       { type: "done", status: "idle" },
     ])(route);
@@ -276,6 +276,12 @@ test("a main-thread message asks Santé and stays in the main thread", async ({
     log.getByRole("listitem").filter({ hasText: "footing" }),
   ).toBeVisible();
   await expect(log).not.toContainText("**");
+  const table = log.getByRole("table");
+  await expect(
+    table.getByRole("columnheader", { name: "Nouveau plan" }),
+  ).toBeVisible();
+  await expect(table.getByRole("cell", { name: "4 h 15" })).toBeVisible();
+  await expect(log).not.toContainText("|---|");
   await expect(log.getByText("Risque faible, reste en facile.")).toBeVisible();
   await expect(log.getByText("Garmin · VFC")).toBeVisible();
   await expect(log).not.toContainText("Calf tightness");
