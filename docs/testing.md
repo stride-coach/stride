@@ -16,7 +16,7 @@ Run `npm run lint`, `npm run typecheck`, `npm run test`, and `npm run build` bef
 
 The browser suite covers user journeys, not rules (#613). A browser test earns its place when only a real browser can verify the step: navigation and URL state, focus and history, server writes seen after a reload, intercepted routes, or a flow across screens. One test follows one journey from start to finish, for example opening the plan, moving between weeks, opening a session and leaving it with focus restored.
 
-Test everything else in Vitest, next to the domain module: rules, formatting, French copy, state transitions, ownership and not-found decisions in loaders. Do not add browser tests for layout geometry, overflow, CSS motion values or Radix keyboard behaviour; the visual review covers layout. Before removing a browser assertion, name the Vitest test that covers it in the pull request.
+Test everything else in Vitest, next to the domain module: rules, formatting, French copy, state transitions, ownership and not-found decisions in loaders. Do not add browser tests for layout geometry, overflow, CSS motion values or Radix keyboard behaviour; visual checks against the design board cover layout. Before removing a browser assertion, name the Vitest test that covers it in the pull request.
 
 ### Writing stable browser specs
 
