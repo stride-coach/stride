@@ -9,42 +9,42 @@
     "./agents/coach.md": {
       "kind": "agent",
       "id": "agent_01KnNH1A58RfAggYG7AkUmRR",
-      "version": "37",
-      "hash": "4ee46fc572eb1590cdc58cce474df94f",
-      "remote_hash": "b36986793ff64ec105267ba6cd44e54f",
-      "stamp": "37"
+      "version": "38",
+      "hash": "2d272aa7884eae55efceef1ebc6a2ebd",
+      "remote_hash": "949c192940d4bd49baaa26b317d93d9c",
+      "stamp": "38"
     },
     "./agents/director.md": {
       "kind": "agent",
       "id": "agent_017vonN4KirZUgE4TdC7eept",
-      "version": "13",
-      "hash": "ddac52a5880f31623d109eb2e23a8672",
-      "remote_hash": "a0857309a96ccfad8ebc262e3f31647e",
-      "stamp": "13"
+      "version": "14",
+      "hash": "d6a145bcaeb2f392122244567ee2000e",
+      "remote_hash": "ea8c9df9985e888ab3b3feecd98a607f",
+      "stamp": "14"
     },
     "./agents/medical.md": {
       "kind": "agent",
       "id": "agent_011dYKZ33Wq7xwdNR3SqpugL",
-      "version": "16",
-      "hash": "aca1c29c9fc6edb40b5ae959a5193c26",
-      "remote_hash": "3bf3c65166d0ab823d99553c96783d26",
-      "stamp": "16"
+      "version": "17",
+      "hash": "1ad02a66890f053ab74b6dac32b860ac",
+      "remote_hash": "bc5febe0f4b9ee502bb76381364759aa",
+      "stamp": "17"
     },
     "./agents/nutritionist.md": {
       "kind": "agent",
       "id": "agent_01T4vwuYeP5ZjKoLPDdHC9z4",
-      "version": "9",
-      "hash": "809dfd3b7fe1689f42786b68c132fd42",
-      "remote_hash": "64eaa5d67ac9b44db29a7b051090cee3",
-      "stamp": "9"
+      "version": "10",
+      "hash": "d01c3eabf4d825a794ca59c3abb8956e",
+      "remote_hash": "b725ba588b999d7d12beb3ad5688647e",
+      "stamp": "10"
     },
     "./agents/strategist.md": {
       "kind": "agent",
       "id": "agent_015ajAPp18SxHnnA4QEcQ8st",
-      "version": "8",
-      "hash": "e49793bad9977fc31f84a531afae4247",
-      "remote_hash": "bcb37ad309daba9dbe7f7cb76c1d7dbd",
-      "stamp": "8"
+      "version": "9",
+      "hash": "8d80b5560b436c2fbe7cad6b0b6c12c9",
+      "remote_hash": "0b52e55403edf9fae14e731d1883e046",
+      "stamp": "9"
     },
     "./environments/coaching.yaml": {
       "kind": "environment",
@@ -105,16 +105,14 @@
     "./skills/plan-periodization": {
       "kind": "skill",
       "id": "skill_01DHHZifHU7Eq6byKet5Xfoc",
-      "version": "skver_01Hm8KEWPdx6cGLwWYDtrtLM",
-      "hash": "9358b6cb7f5c45e88cbe4bbd9b84fe9c",
-      "stamp": "skver_01Hm8KEWPdx6cGLwWYDtrtLM"
+      "version": "skver_016j495SUTqkHLzVxUcCnk6u",
+      "hash": "4bd83455a0b86d229cb37e5c81af0db8"
     },
     "./skills/race-specificity": {
       "kind": "skill",
       "id": "skill_01VQqXNMQneHCr5RJSGEKkSN",
-      "version": "skver_01XJVygPPNBQuJT793ZHRpgh",
-      "hash": "dede43319735eac14a964e9ad60c1879",
-      "stamp": "skver_01XJVygPPNBQuJT793ZHRpgh"
+      "version": "skver_011ZCghcwHqwxF3ytmLjNNnz",
+      "hash": "204a18f8716cd40ca8566828fa5e5e4c"
     },
     "./skills/race-strategy": {
       "kind": "skill",
