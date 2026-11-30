@@ -47,6 +47,7 @@ import {
   formatRaceDateField,
   gpxSummary,
   priorityComment,
+  suggestedTestPicks,
   tailoredTests,
   type GpxSummary,
 } from "../race-form-help";
@@ -258,8 +259,8 @@ export function RaceForm({
   const [expectation, setExpectation] = useState<RaceDetails["expectation"]>(
     details?.expectation ?? null,
   );
-  const [testItems, setTestItems] = useState<string[]>(
-    details?.testItems ?? [],
+  const [pickedTests, setPickedTests] = useState<string[] | null>(
+    race ? race.details.testItems : null,
   );
   const [customTest, setCustomTest] = useState("");
   const [dateFocused, setDateFocused] = useState(false);
@@ -308,6 +309,12 @@ export function RaceForm({
     errors.cutoff
   );
   const show = (error: string | null) => (attempted ? error : null);
+  const testOptions =
+    priority === "A"
+      ? testSuggestions(kind)
+      : tailoredTests(kind, primary, testSuggestions(kind));
+  const testItems =
+    pickedTests ?? suggestedTestPicks(testOptions, startMinutes);
 
   function save() {
     const data = new FormData();
@@ -415,9 +422,7 @@ export function RaceForm({
   function addCustomTest() {
     const item = customTest.trim().slice(0, 60);
     if (!item || testItems.length >= maxRaceTestItems) return;
-    setTestItems((current) =>
-      current.includes(item) ? current : [...current, item],
-    );
+    setPickedTests(testItems.includes(item) ? testItems : [...testItems, item]);
     setCustomTest("");
   }
 
@@ -428,7 +433,7 @@ export function RaceForm({
         event.preventDefault();
         if (step < 3) next();
       }}
-      className="mx-auto flex w-full max-w-180 flex-col gap-6 py-2 md:py-6"
+      className="mx-auto flex w-full max-w-180 flex-col gap-5 py-2 md:pt-2.5 md:pb-6"
     >
       <Stepper step={step} />
       <div className="flex flex-col gap-1.5">
@@ -775,7 +780,7 @@ export function RaceForm({
               ))}
             </div>
           </div>
-          <div className="border-t border-border pt-5">
+          <div>
             <Field
               label="Temps visé · facultatif"
               htmlFor="race-target"
@@ -795,22 +800,12 @@ export function RaceForm({
               />
             </Field>
           </div>
-          <fieldset className="flex flex-col gap-2.5 border-t border-border pt-5">
-            <legend className="float-left mb-2.5 font-medium">
+          <fieldset className="flex flex-col gap-2.5">
+            <legend className="float-left text-label font-medium text-muted-foreground">
               À tester ce jour-là
-              <span className="ml-2 font-normal text-muted-foreground">
-                facultatif · {testItems.length} / {maxRaceTestItems}
-              </span>
             </legend>
             <div className="clear-left flex flex-wrap gap-1.5">
-              {[
-                ...new Set([
-                  ...(priority === "A"
-                    ? testSuggestions(kind)
-                    : tailoredTests(kind, primary, testSuggestions(kind))),
-                  ...testItems,
-                ]),
-              ].map((item) => {
+              {[...new Set([...testOptions, ...testItems])].map((item) => {
                 const chosen = testItems.includes(item);
                 return (
                   <button
@@ -819,13 +814,13 @@ export function RaceForm({
                     aria-pressed={chosen}
                     disabled={!chosen && testItems.length >= maxRaceTestItems}
                     onClick={() =>
-                      setTestItems((current) =>
+                      setPickedTests(
                         chosen
-                          ? current.filter((value) => value !== item)
-                          : [...current, item],
+                          ? testItems.filter((value) => value !== item)
+                          : [...testItems, item],
                       )
                     }
-                    className="inline-flex min-h-control-touch items-center rounded-md border border-border bg-card px-2.5 text-secondary-foreground transition-colors duration-150 ease-stride hover:text-foreground disabled:opacity-50 aria-pressed:border-primary aria-pressed:bg-accent aria-pressed:text-foreground md:min-h-7"
+                    className="inline-flex min-h-control-touch items-center rounded-md border border-border bg-card px-2.5 text-secondary-foreground transition-colors duration-150 ease-stride hover:text-foreground disabled:opacity-50 aria-pressed:border-transparent aria-pressed:bg-accent aria-pressed:font-medium aria-pressed:text-primary md:min-h-7"
                   >
                     {item}
                   </button>

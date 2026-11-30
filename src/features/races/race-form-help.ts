@@ -70,6 +70,19 @@ export function tailoredTests(
       ];
 }
 
+const nightTests = new Set(["Départ de nuit", "Frontale et batterie"]);
+
+export function suggestedTestPicks(
+  suggestions: string[],
+  startMinutes: number | null,
+) {
+  const night =
+    startMinutes !== null && (startMinutes < 7 * 60 || startMinutes >= 20 * 60);
+  return suggestions
+    .filter((item) => night || !nightTests.has(item))
+    .slice(0, 4);
+}
+
 export function priorityComment(
   priority: "A" | "B" | "C",
   primaryName: string | null,
