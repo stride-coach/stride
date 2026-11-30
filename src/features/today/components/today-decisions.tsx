@@ -1,6 +1,7 @@
 "use client";
 
 import { useTransition, type ReactNode } from "react";
+import { useRouter } from "next/navigation";
 import { ChevronDownIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -23,6 +24,7 @@ import {
   type ProposalActionResult,
 } from "@/server/plans/actions";
 import type { MoveDay } from "@/features/plans/schedule/week-moves";
+import { toastUnappliedProposal } from "@/features/plans/review/unapplied";
 
 const failures: DecisionFailures = {
   error: "Ta décision n’a pas pu être enregistrée. Réessaie dans un instant.",
@@ -57,16 +59,30 @@ export function TodayDecisions({
   moveDays: MoveDay[];
 }) {
   const [pending, startTransition] = useTransition();
+  const router = useRouter();
 
   const run = (
     action: () => Promise<ProposalActionResult>,
     success: string,
     move?: MoveMessages,
+    unapplied = false,
   ) =>
     startTransition(async () => {
       const result = await action().catch((): ProposalActionResult => ({
         status: "error",
       }));
+      if (
+        unapplied &&
+        (result.status === "stale" || result.status === "invalid")
+      ) {
+        toastUnappliedProposal({
+          id: "today-decision",
+          reason: result.reason,
+          title: null,
+          navigate: router.push,
+        });
+        return;
+      }
       reportDecision(result, {
         id: "today-decision",
         success,
@@ -93,6 +109,8 @@ export function TodayDecisions({
               run(
                 () => acceptProposal({ proposalId: proposal.id }),
                 "Proposition appliquée au plan.",
+                undefined,
+                true,
               )
             }
           >

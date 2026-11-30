@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useContext, useId, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import { CheckIcon } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -45,6 +46,7 @@ import {
 } from "@/features/coach/proposal-card";
 import { summaryCard } from "@/features/coach/topics";
 import { reasonText } from "@/features/plans/review/proposal";
+import { toastUnappliedProposal } from "@/features/plans/review/unapplied";
 import {
   acceptProposal,
   rejectProposal,
@@ -303,6 +305,7 @@ function ProposalWidget({
   const staff = allStaff;
   const highlight = useHighlight(block.itemId);
   const [pending, startTransition] = useTransition();
+  const router = useRouter();
   const status = proposalStatus[block.status];
   const card = block.card;
   const preview = card?.preview ?? null;
@@ -328,6 +331,18 @@ function ProposalWidget({
         result.status === "reverted"
       ) {
         toast.success(success, { id: "coach-decision" });
+        return;
+      }
+      if (
+        action === acceptProposal &&
+        (result.status === "stale" || result.status === "invalid")
+      ) {
+        toastUnappliedProposal({
+          id: "coach-decision",
+          reason: result.reason,
+          title: block.title,
+          navigate: router.push,
+        });
         return;
       }
       const text =
