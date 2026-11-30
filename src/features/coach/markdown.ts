@@ -7,13 +7,62 @@ export type MarkdownListItem = {
 
 export type MarkdownList = { ordered: boolean; items: MarkdownListItem[] };
 
+export type MarkdownTable = {
+  header: MarkdownSpan[][];
+  rows: MarkdownSpan[][][];
+};
+
 export type MarkdownBlock =
   | { type: "paragraph"; lines: MarkdownSpan[][] }
   | { type: "heading"; spans: MarkdownSpan[] }
-  | ({ type: "list" } & MarkdownList);
+  | ({ type: "list" } & MarkdownList)
+  | ({ type: "table" } & MarkdownTable);
 
 const listPattern = /^(\s*)([-*+•]|\d{1,3}[.)])\s+(.*)$/;
 const headingPattern = /^\s{0,3}#{1,6}\s+(.*?)\s*#*\s*$/;
+const delimiterCellPattern = /^:?-+:?$/;
+
+function tableCells(line: string) {
+  const trimmed = line.trim();
+  if (!trimmed.includes("|")) return null;
+  const inner = trimmed.replace(/^\|/, "").replace(/(?<!\\)\|$/, "");
+  return inner
+    .split(/(?<!\\)\|/)
+    .map((cell) => cell.trim().replace(/\\\|/g, "|"));
+}
+
+function isDelimiterRow(line: string, columns: number) {
+  const cells = tableCells(line);
+  return (
+    cells !== null &&
+    cells.length === columns &&
+    cells.every((cell) => delimiterCellPattern.test(cell))
+  );
+}
+
+function tableAt(
+  lines: string[],
+  start: number,
+): { table: MarkdownTable; end: number } | null {
+  const header = tableCells(lines[start]);
+  if (!header || start + 1 >= lines.length) return null;
+  if (!isDelimiterRow(lines[start + 1], header.length)) return null;
+  const rows: MarkdownSpan[][][] = [];
+  let end = start + 2;
+  for (; end < lines.length; end++) {
+    const cells = lines[end].trim() ? tableCells(lines[end]) : null;
+    if (!cells) break;
+    rows.push(
+      header.map((_, index) =>
+        index < cells.length ? parseInline(cells[index]) : [],
+      ),
+    );
+  }
+  return {
+    table: { header: header.map((cell) => parseInline(cell)), rows },
+    end,
+  };
+}
 
 export function parseInline(text: string): MarkdownSpan[] {
   const spans: MarkdownSpan[] = [];
@@ -52,9 +101,18 @@ export function parseMarkdown(source: string): MarkdownBlock[] {
     lastItem = null;
   };
 
-  for (const raw of source.replace(/\r\n?/g, "\n").split("\n")) {
+  const lines = source.replace(/\r\n?/g, "\n").split("\n");
+  for (let index = 0; index < lines.length; index++) {
+    const raw = lines[index];
     if (!raw.trim()) {
       close();
+      continue;
+    }
+    const table = tableAt(lines, index);
+    if (table) {
+      close();
+      blocks.push({ type: "table", ...table.table });
+      index = table.end - 1;
       continue;
     }
     const heading = headingPattern.exec(raw);
@@ -123,7 +181,9 @@ export function markdownPlainText(source: string) {
         ? block.lines.map(spansText)
         : block.type === "heading"
           ? [spansText(block.spans)]
-          : listText(block),
+          : block.type === "table"
+            ? [block.header, ...block.rows].flat().map(spansText)
+            : listText(block),
     )
     .join(" ")
     .replace(/\s+/g, " ")
