@@ -1431,9 +1431,16 @@ test("the staff page shows five roles without faces and names them everywhere", 
   await expect(coach).toContainText("Ton entraînement au quotidien");
   await expect(coach).toContainText("3 conversations ce mois");
   await expect(coach.locator('[data-slot="staff-avatar"]')).toBeVisible();
+  await expect(coach).toContainText("Consulté quand");
   await expect(
-    coach.getByRole("link", { name: "Écrire au Coach" }),
-  ).toBeVisible();
+    coach.getByRole("list", { name: "Données consultées" }),
+  ).toHaveText(/Plan.*Activités.*Charge.*Ressenti/);
+  await expect(coach.getByRole("link")).toHaveCount(0);
+  await expect(
+    page
+      .getByRole("complementary", { name: "Comment le staff travaille" })
+      .getByRole("listitem"),
+  ).toHaveCount(4);
   await expect(page.getByRole("article", { name: "Santé" })).toContainText(
     "1 avis ce mois",
   );
