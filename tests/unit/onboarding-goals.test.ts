@@ -322,7 +322,7 @@ describe("race course resolution", () => {
       }),
     } as unknown as SupabaseClient<Database>;
     await expect(
-      readRaceCourses({ client, userId, email: null, accessToken: "token" }),
+      readRaceCourses({ client, userId }),
     ).resolves.toEqual(new Map());
   });
 
@@ -344,7 +344,7 @@ describe("race course resolution", () => {
       }),
     } as unknown as SupabaseClient<Database>;
     await expect(
-      readRaceCourses({ client, userId, email: null, accessToken: "token" }),
+      readRaceCourses({ client, userId }),
     ).resolves.toEqual(
       new Map([[raceId, { distanceM: 48_900, elevationGainM: 1_210 }]]),
     );

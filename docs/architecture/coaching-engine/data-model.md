@@ -50,6 +50,7 @@ erDiagram
 
 - Each logical session has a stable `session_key`. A row is valid for versions `valid_from_version ≤ v < valid_to_version` (`null` meaning current).
 - Reading the active plan: rows with `valid_to_version is null`. Reading version `v`: the range predicate. Indexes on `(plan_id, valid_to_version, scheduled_on)` and `(plan_id, session_key)`.
+- A `race` session's distance and D+ are not trusted from its stored targets: reading the active plan sets them from the race on that day, the imported course first and the values typed for the race otherwise (#714). The coach, the validator and the screens therefore follow a race edit without a new plan version.
 - Applying an accepted proposal in one transaction:
   1. lock the `training_plans` row and check `active_version = base_version`;
   2. reject any change to a session dated before the athlete's local today or present in `session_activity_matches`;
