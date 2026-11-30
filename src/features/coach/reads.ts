@@ -4,6 +4,7 @@ const customLabels: Record<string, string> = {
   read_active_plan: "Plan",
   read_plan_progress: "Suivi du plan",
   read_plan_history: "Historique du plan",
+  compute_volume_ramp: "Progression du volume",
 };
 
 const garminLabels: Record<string, string> = {

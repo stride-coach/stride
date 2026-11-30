@@ -430,6 +430,43 @@ describe("read_active_plan", () => {
   );
 });
 
+describe("compute_volume_ramp", () => {
+  it("computes the even increase from a plan week to a requested peak", async () => {
+    const outcome = await runCustomTool(
+      contextWith({}),
+      "compute_volume_ramp",
+      { from: "2026-10-19", to: "2026-11-02", peakMinutes: 200 },
+    );
+    expect(outcome.ok).toBe(true);
+    expect(outcome.content).toMatchObject({
+      fromWeek: "2026-10-19",
+      peakWeek: "2026-11-02",
+      startMinutes: 190,
+      peakMinutes: 200,
+      buildWeeks: 2,
+      recoveryWeeks: [],
+      weeklyIncreasePct: 2.6,
+      weeklyIncreaseLimitPct: 10,
+      strongIncreaseLimitPct: 30,
+    });
+    expect(toolAllowed("coach", "compute_volume_ramp")).toBe(true);
+  });
+
+  it.each([
+    [{ from: "2026-10-19", to: "2026-11-02" }],
+    [{ from: "2026-10-19", to: "2026-11-02", peakMinutes: 200, peakKm: 40 }],
+    [{ from: "2026-10-20", to: "2026-11-02", peakMinutes: 200 }],
+    [{ from: "2026-11-02", to: "2026-10-19", peakMinutes: 200 }],
+  ])("rejects an ambiguous or reversed request: %o", async (input) => {
+    const outcome = await runCustomTool(
+      contextWith({}),
+      "compute_volume_ramp",
+      input,
+    );
+    expect(outcome.content).toMatchObject({ code: "invalid_input" });
+  });
+});
+
 describe("read_plan_progress", () => {
   it("reports each session's status and the matched activity, omitting absent values", async () => {
     sources.readSessionMatches.mockResolvedValue([
