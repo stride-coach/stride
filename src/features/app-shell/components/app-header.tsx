@@ -21,7 +21,7 @@ function Crumbs({ crumbs, detail }: { crumbs: AppCrumb[]; detail?: string }) {
           <span key={crumb.label} className="flex min-w-0 items-center gap-2">
             {index > 0 && (
               <span aria-hidden="true" className="text-muted-foreground">
-                /
+                ›
               </span>
             )}
             {crumb.href && !last ? (
