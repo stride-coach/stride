@@ -133,6 +133,54 @@ describe("trainingTargets", () => {
     expect(targets.intensities.threshold.paceSource?.kind).toBe("best_effort");
   });
 
+  it("checks flat laps against the measured threshold, not VO2 max", () => {
+    const targets = trainingTargets(
+      input({
+        today: "2026-11-19",
+        flatLapThresholdPace: { secondsPerKm: 232, asOf: "2026-11-18" },
+        garminLactateThreshold: {
+          speedMps: 3.9167,
+          heartRateBpm: 182,
+          asOf: "2026-11-15",
+        },
+        vo2Max: { value: 55, asOf: "2026-11-18" },
+        bestEfforts: [{ meters: 10_000, seconds: 2_580, asOf: "2026-11-15" }],
+      }),
+    );
+    const threshold = midpoint(targets, "threshold");
+    expect(threshold).toBeGreaterThan(255 * 0.95);
+    expect(threshold).toBeLessThan(255 * 1.05);
+    expect(targets.intensities.threshold.paceSource?.kind).not.toBe(
+      "flat_laps",
+    );
+    expect(targets.intensities.marathon.paceRange).toEqual({
+      fastSecondsPerKm: 277,
+      slowSecondsPerKm: 293,
+    });
+  });
+
+  it("never sets a threshold faster than a recent 10 km race pace", () => {
+    const targets = trainingTargets(
+      input({
+        garminLactateThreshold: {
+          speedMps: 1000 / 238,
+          heartRateBpm: null,
+          asOf: "2026-10-10",
+        },
+        bestEfforts: [{ meters: 10_000, seconds: 2_580, asOf: "2026-10-01" }],
+      }),
+    );
+    expect(targets.intensities.threshold.paceSource).toEqual({
+      kind: "best_effort",
+      asOf: "2026-10-01",
+      confidence: "high",
+    });
+    expect(targets.intensities.threshold.paceRange).toEqual({
+      fastSecondsPerKm: 253,
+      slowSecondsPerKm: 266,
+    });
+  });
+
   it("keeps a flat-lap pace close to the other evidence", () => {
     const targets = trainingTargets(
       input({
