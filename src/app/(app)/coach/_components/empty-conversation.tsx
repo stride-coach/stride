@@ -44,7 +44,7 @@ function StaffWelcome({ onStart }: { onStart: (text: string) => void }) {
       </div>
       <ul
         aria-label="Pour commencer"
-        className="grid w-full max-w-140 gap-2.5 text-left md:grid-cols-2"
+        className="grid w-full max-w-144 gap-2.5 text-left md:grid-cols-2"
       >
         {starterPrompts.map((starter) => (
           <li key={starter.key} className="flex">
