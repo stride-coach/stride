@@ -12,10 +12,13 @@ import {
   weekLoads,
   type ValidationInput,
 } from "./input";
+import {
+  deloadWeekTypes,
+  provenReferenceFloor,
+  weeklyReference,
+} from "./reference";
 
 type Rules = Partial<Record<RuleId, RuleOutcome>>;
-
-const deloadWeekTypes = new Set(["recovery", "taper", "race", "post_race"]);
 
 function futureRuns(input: ValidationInput) {
   return input.candidate.sessions.filter(
@@ -122,20 +125,15 @@ function progressionRule(
       (_, index) => byWeek.get(addDays(load.weekStart, -7 * (index + 1))),
     ).map((week) => (week ? value(week) : null));
     if (current === null || previous.some((item) => item === null)) continue;
-    const lastFull = ultra
-      ? previous.find(
-          (_, index) =>
-            !deloadWeekTypes.has(
-              weekType(input, addDays(load.weekStart, -7 * (index + 1))) ?? "",
-            ),
-        )
-      : null;
-    const mean = Math.max(
-      (previous as number[]).reduce((total, item) => total + item, 0) /
-        previous.length,
-      referenceFloor,
-      lastFull ?? 0,
-    );
+    const mean = weeklyReference({
+      previous: (previous as number[]).map((item, index) => ({
+        weekStart: addDays(load.weekStart, -7 * (index + 1)),
+        value: item,
+      })),
+      ultra,
+      floor: referenceFloor,
+      weekTypeOf: (weekStart) => weekType(input, weekStart),
+    });
     if (mean <= 0) continue;
     const ratio = current / mean;
     evaluated += 1;
@@ -513,10 +511,7 @@ export function evaluateLoadRules(input: ValidationInput): Rules {
       thresholds.weeklyStrongIncreaseRatio,
       "fewer_than_four_weeks_of_history",
       ultra,
-      ultra
-        ? (input.history.provenWeeklySeconds ?? 0) *
-            thresholds.ultraProvenReferenceShare
-        : 0,
+      provenReferenceFloor(input.history.provenWeeklySeconds ?? 0, ultra),
     ),
     P2: hasTrail
       ? progressionRule(

@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
+import { addDays } from "@/features/plans/model/dates";
 import type { Fact } from "../../src/features/coach/memory";
 import type { StoredPlan } from "../../src/server/plans/stored";
 import type { OnboardingContext } from "../../src/server/onboarding/context";
@@ -1559,6 +1560,41 @@ describe("read_athlete_context", () => {
     });
     expect(context.checkins).toHaveLength(7);
     expect(context.history.weeks).toHaveLength(8);
+  });
+
+  it("gives the validator's reference volume and flags a post-race held window", () => {
+    const planning = planningInputFixture();
+    const weekly = [...Array(12).fill(262), 230, 180, 120, 122];
+    const context = buildAthleteContext({
+      today: fixtureToday,
+      planning: {
+        ...planning,
+        races: [
+          { ...planning.races[0], distanceKm: 80, kind: "trail" },
+          {
+            ...planning.races[2],
+            date: "2026-10-03",
+            distanceKm: 10,
+            kind: "road",
+          },
+        ],
+        activities: weekly.map((minutes, index) => ({
+          day: addDays("2026-06-22", 7 * index),
+          type: "running",
+          distance: minutes * 200,
+          duration: minutes * 60,
+          gain: 0,
+        })),
+      },
+      profile: profileFixture(),
+      stored: null,
+      checkins: [],
+      predictionRows: [],
+    });
+    expect(context.history.heldWeekly.minutes).toBe(163);
+    expect(context.history.provenWeeklyMinutes).toBe(262);
+    expect(context.history.referenceWeeklyMinutes).toBe(236);
+    expect(context.history.heldDip).toEqual(["race"]);
   });
 
   it("omits Garmin, races and the plan header when there are none", () => {
