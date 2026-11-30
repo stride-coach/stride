@@ -2,10 +2,16 @@ import "server-only";
 import { cache } from "react";
 import { z } from "zod";
 import { localToday } from "@/features/plans/constraints";
+import { withRaceCourse } from "@/features/onboarding/goals";
 import type { PlanState } from "@/features/plans/model/plan";
+import {
+  withRaceTargets,
+  type RaceTargets,
+} from "@/features/plans/model/race-targets";
 import { toPlanState } from "@/features/plans/model/rows";
 import type { ArchivedPlan } from "@/features/plans/view/seasons";
 import type { OnboardingContext } from "@/server/onboarding/context";
+import { readRaceCourses } from "@/server/races/courses";
 
 type PlanContext = Pick<OnboardingContext, "client" | "userId">;
 
@@ -91,6 +97,38 @@ async function readRows(
   };
 }
 
+const raceTargetSchema = z.object({
+  id: z.string(),
+  race_date: z.string().nullable(),
+  distance_km: z.coerce.number().nullable(),
+  elevation_gain_m: z.coerce.number().nullable(),
+});
+
+async function readRaceTargets(context: PlanContext): Promise<RaceTargets[]> {
+  const [{ data, error }, courses] = await Promise.all([
+    context.client
+      .from("athlete_races")
+      .select("id, race_date, distance_km, elevation_gain_m")
+      .eq("user_id", context.userId),
+    readRaceCourses(context),
+  ]);
+  if (error) throw new Error("Unable to read the races");
+  return z
+    .array(raceTargetSchema)
+    .parse(data ?? [])
+    .flatMap((race) => {
+      if (!race.race_date) return [];
+      const values = withRaceCourse(race, courses.get(race.id));
+      return [
+        {
+          date: race.race_date,
+          distanceKm: values.distance_km,
+          elevationGainM: values.elevation_gain_m,
+        },
+      ];
+    });
+}
+
 export const readActivePlan = cache(async function readActivePlan(
   context: PlanContext,
 ): Promise<StoredPlan | null> {
@@ -101,7 +139,14 @@ export const readActivePlan = cache(async function readActivePlan(
     .eq("status", "active")
     .maybeSingle();
   if (error) throw new Error("Unable to read the active plan");
-  return data ? readRows(context, data, data.active_version) : null;
+  if (!data) return null;
+  const [stored, races] = await Promise.all([
+    readRows(context, data, data.active_version),
+    readRaceTargets(context),
+  ]);
+  return stored
+    ? { ...stored, state: withRaceTargets(stored.state, races) }
+    : null;
 });
 
 export async function readPlanVersion(

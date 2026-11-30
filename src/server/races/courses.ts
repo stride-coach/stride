@@ -12,7 +12,7 @@ const courseSummarySchema = z.object({
 
 export const readRaceCourses = cache(
   async (
-    context: OnboardingContext,
+    context: Pick<OnboardingContext, "client" | "userId">,
   ): Promise<Map<string, RaceCourseValues>> => {
     try {
       const { data, error } = await context.client
