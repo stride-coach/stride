@@ -15,5 +15,8 @@ export async function clickToUrl(
   link: Locator,
   url: string | RegExp,
 ) {
-  await clickUntil(link, () => expect(page).toHaveURL(url, { timeout: 2_000 }));
+  await expect(async () => {
+    if (await link.isVisible()) await link.click({ timeout: 2_000 });
+    await expect(page).toHaveURL(url, { timeout: 2_000 });
+  }).toPass({ timeout: 20_000 });
 }
