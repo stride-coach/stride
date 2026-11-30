@@ -141,8 +141,8 @@ export function TeamLoading() {
       <CoachTabs className="border-b border-border px-4 py-2.5" />
       <div className="min-h-0 flex-1 [scrollbar-gutter:stable] overflow-y-auto overscroll-contain">
         <main className="flex w-full flex-col pb-tab-bar-reserve md:pb-6 xl:flex-row xl:items-start">
-          <div className="flex min-w-0 flex-1 flex-col gap-4 px-4 py-4.5 md:px-5">
-            <div className="flex flex-col gap-2">
+          <div className="flex min-w-0 flex-1 flex-col gap-4 px-3 pt-4 pb-5.5 md:px-5 md:pt-5 md:pb-6.5">
+            <div className="flex flex-col gap-1.5">
               <h1 className="max-w-160 text-verdict font-semibold text-balance">
                 Cinq rôles, une seule conversation
               </h1>
@@ -152,12 +152,9 @@ export function TeamLoading() {
                 Ce sont des rôles tenus par une IA, pas des personnes.
               </p>
             </div>
-            <div
-              aria-hidden="true"
-              className="grid items-start gap-3 lg:grid-cols-2"
-            >
+            <div aria-hidden="true" className="grid gap-3.5 lg:grid-cols-2">
               {staffAgents.map((agent) => (
-                <Skeleton key={agent} className="h-72 w-full rounded-xl" />
+                <Skeleton key={agent} className="h-68 w-full rounded-xl" />
               ))}
             </div>
           </div>

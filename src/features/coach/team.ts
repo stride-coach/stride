@@ -1,75 +1,71 @@
 import { zonedEpoch } from "@/features/races/sun";
-import type { SpecialistAgent, StaffAgent, StaffMember } from "./staff";
+import type { SpecialistAgent, StaffAgent } from "./staff";
 
 export type TeamProfile = {
-  tagline: string;
-  summary: (member: StaffMember) => string;
-  listTitle: string;
-  duties: (member: StaffMember) => readonly string[];
+  summary: string;
+  consultedWhen: readonly string[];
   reads: readonly string[];
 };
 
 export const teamProfiles: Record<StaffAgent, TeamProfile> = {
   coach: {
-    tagline: "Mène le staff",
-    summary: () =>
-      "Ton entraînement au quotidien : la séance du jour, la semaine, les ajustements. C’est lui qui te répond en premier et qui passe la main au bon spécialiste.",
-    listTitle: "Son rôle",
-    duties: () => [
-      "Lit chaque message et passe la main au bon spécialiste",
-      "Rédige chaque proposition que tu valides",
+    summary:
+      "Ton entraînement au quotidien : la séance du jour, la semaine, les ajustements. C’est lui qui te répond en premier et qui passe la main.",
+    consultedWhen: [
+      "Tu as une question sur ta séance ou ta semaine",
+      "Tu demandes à déplacer ou changer une séance",
+      "Une séance ne s’est pas passée comme prévu",
     ],
-    reads: ["Plan", "Historique", "Forme du jour", "Courses"],
+    reads: ["Plan", "Activités", "Charge", "Ressenti"],
   },
   medical: {
-    tagline: "Récupération et signaux du corps",
-    summary: () =>
-      "Douleur, maladie, fatigue et risque de blessure. Santé a toujours le dernier mot quand ta santé est en jeu. Ce rôle ne pose pas de diagnostic.",
-    listTitle: "Consulté quand",
-    duties: () => [
-      "Tu signales une douleur ou une maladie",
-      "Ta récupération reste basse plusieurs jours",
-      "Une demande touche une blessure passée",
+    summary:
+      "Ta récupération et les signaux de ton corps : sommeil, VFC, FC au repos, douleurs que tu signales. Il ne pose pas de diagnostic.",
+    consultedWhen: [
+      "Un signal sort de ta plage",
+      "Tu signales une douleur",
+      "Le risque de blessure monte",
     ],
-    reads: ["Signalements", "Sommeil", "VFC", "Charge"],
+    reads: ["Sommeil", "VFC", "FC repos", "Charge"],
   },
   director: {
-    tagline: "Saison, objectifs et calendrier",
-    summary: () =>
-      "Ta saison dans son ensemble : le rôle de chaque course, l'espacement entre elles et ce qui est réaliste sur l'année.",
-    listTitle: "Consulté quand",
-    duties: () => [
+    summary:
+      "Ta saison dans son ensemble : le rôle de chaque course, l’espacement entre elles et ce qui est réaliste sur l’année.",
+    consultedWhen: [
       "Tu ajoutes, retires ou changes une course",
       "Un objectif semble hors de portée",
       "Deux courses se rapprochent trop",
     ],
-    reads: ["Courses", "Plan", "Charge", "Faisabilité"],
+    reads: ["Courses", "Plan", "Charge"],
   },
   strategist: {
-    tagline: "Allures, ravitaillements et jour J",
-    summary: () =>
+    summary:
       "Le parcours, ton objectif sur ce parcours et ta gestion de course : allures, montées, nuit et ravitaillements.",
-    listTitle: "Consulté quand",
-    duties: () => [
-      "Tu parles du parcours ou de ton objectif",
-      "Tu prépares ton allure de course",
-      "La météo change la semaine de course",
+    consultedWhen: [
+      "Tu parles d’une course précise",
+      "Tu joins le GPX d’une course",
+      "La course approche à moins de huit semaines",
     ],
-    reads: ["Profil du parcours", "Météo", "Seuils", "Résultats"],
+    reads: ["Parcours", "Météo", "Allures", "Courses passées"],
   },
   nutritionist: {
-    tagline: "Glucides, hydratation et quotidien",
-    summary: () =>
-      "Énergie et glucides selon tes séances, charge glucidique avant course et ravitaillement pendant l'effort.",
-    listTitle: "Consulté quand",
-    duties: () => [
-      "Tu demandes quoi manger avant ou après une séance",
-      "Les jours avant une course longue",
-      "Tu prépares ton plan de ravitaillement",
+    summary:
+      "Ce que tu manges autour de tes séances et en course : glucides, hydratation, tests de ravitaillement.",
+    consultedWhen: [
+      "Une sortie de plus de 1h30 est prévue",
+      "Tu prépares une course",
+      "Quelque chose n’est pas passé",
     ],
-    reads: ["Profil", "Séances prévues", "Calories actives"],
+    reads: ["Séances", "Poids", "Tests de ravitaillement"],
   },
 };
+
+export const teamSteps = [
+  "Le Coach lit ton message.",
+  "Il fait intervenir deux spécialistes au plus.",
+  "Un spécialiste peut te poser une question avant de conclure.",
+  "Toute modification du plan passe par une proposition.",
+] as const;
 
 export type StaffUsage = {
   conversations: number;
