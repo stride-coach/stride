@@ -1,5 +1,33 @@
 # Changelog
 
+## [2.7.0](https://github.com/stride-coach/stride/compare/v2.6.0...v2.7.0) (2026-12-03)
+
+
+### Features
+
+* **agents:** brief specialists on what the athlete attached ([3480a96](https://github.com/stride-coach/stride/commit/3480a96166efd3a54f8324d234d71a922ac695b6))
+* **coach:** align the conversation aside and composer with the board ([#740](https://github.com/stride-coach/stride/issues/740)) ([505871d](https://github.com/stride-coach/stride/commit/505871da2051de9e935e051f31ea8ac3c6737507))
+* **coach:** align the empty conversation with the board ([#739](https://github.com/stride-coach/stride/issues/739)) ([da6c794](https://github.com/stride-coach/stride/commit/da6c79492fab018bd1e42bac6b4b010c93c32353)), closes [#689](https://github.com/stride-coach/stride/issues/689)
+* **coach:** align the Le staff copy and layout with the board ([#741](https://github.com/stride-coach/stride/issues/741)) ([15d7e9c](https://github.com/stride-coach/stride/commit/15d7e9cff24b9698ca161c59e29a4b6141c7906c))
+* **coach:** let the staff read pasted images and PDF attachments ([#724](https://github.com/stride-coach/stride/issues/724)) ([1dce7bb](https://github.com/stride-coach/stride/commit/1dce7bb55f7f99ef0aa1d108dc3ea3b50db4db2d))
+* **coach:** render Markdown tables in staff messages ([#732](https://github.com/stride-coach/stride/issues/732)) ([2ba1b2f](https://github.com/stride-coach/stride/commit/2ba1b2fa239034914c79578f2ad40daae4871350)), closes [#718](https://github.com/stride-coach/stride/issues/718)
+* **plan:** drag a session to another day of its week ([#721](https://github.com/stride-coach/stride/issues/721)) ([a0c49cd](https://github.com/stride-coach/stride/commit/a0c49cd52b386fd995e3dd4c6366e3ae8630d85e))
+
+
+### Bug Fixes
+
+* **ci:** stabilize the browser suite on GitHub-hosted runners ([#743](https://github.com/stride-coach/stride/issues/743)) ([fc243c9](https://github.com/stride-coach/stride/commit/fc243c97d8bcf42934b6f408ce2c67af418173d4))
+* **coach:** describe back-to-back weekends only when the sessions contain them ([#738](https://github.com/stride-coach/stride/issues/738)) ([7a85a33](https://github.com/stride-coach/stride/commit/7a85a33472ab31ba714a76b5d022464d59bf74dd))
+* **coach:** justify a volume cap with a computed ramp ([#737](https://github.com/stride-coach/stride/issues/737)) ([47f24ae](https://github.com/stride-coach/stride/commit/47f24ae675388cb6e3cec4a38a8eb16f758e1153))
+* **e2e:** wait for the URL instead of clicking a closed menu again ([#730](https://github.com/stride-coach/stride/issues/730)) ([f9f9dbc](https://github.com/stride-coach/stride/commit/f9f9dbc72149854c74bd294a9c7ecddd2bfb8919))
+* **plan:** match an activity only to a session on its own day ([#726](https://github.com/stride-coach/stride/issues/726)) ([aec29c3](https://github.com/stride-coach/stride/commit/aec29c3ee9f38966b7667a5c711a3884f97a274f))
+* **plan:** never mark a session replaced by another sport automatically ([#728](https://github.com/stride-coach/stride/issues/728)) ([9ec0d99](https://github.com/stride-coach/stride/commit/9ec0d992781fb0a114bf3d23ec07ba13c6fe0289)), closes [#727](https://github.com/stride-coach/stride/issues/727)
+* **plans:** apply non-overlapping proposals instead of marking them stale ([#735](https://github.com/stride-coach/stride/issues/735)) ([912f7c9](https://github.com/stride-coach/stride/commit/912f7c9b239093713923eb578b8901a2eb6bec06))
+* **plans:** give the agents the validator's reference weekly volume ([#736](https://github.com/stride-coach/stride/issues/736)) ([f71b29b](https://github.com/stride-coach/stride/commit/f71b29b50b85bbac77e9a0f8dd80625c41eeeba3))
+* **plans:** keep the race session's distance and D+ in sync with the race ([#731](https://github.com/stride-coach/stride/issues/731)) ([7c0aebf](https://github.com/stride-coach/stride/commit/7c0aebf8e729e0908ee7370cb26eddcf0747273b)), closes [#714](https://github.com/stride-coach/stride/issues/714)
+* **plans:** stop flat laps from outranking a fresher Garmin lactate threshold ([#729](https://github.com/stride-coach/stride/issues/729)) ([52778b4](https://github.com/stride-coach/stride/commit/52778b419984c76eb8909ae6068259ae7a939812)), closes [#713](https://github.com/stride-coach/stride/issues/713)
+* **races:** align the add-race copy and spacing with the board ([#733](https://github.com/stride-coach/stride/issues/733)) ([da35e51](https://github.com/stride-coach/stride/commit/da35e51ff0a7a9debf2d839d968b27e63382b64d))
+
 ## [2.6.0](https://github.com/stride-coach/stride/compare/v2.5.0...v2.6.0) (2026-11-19)
 
 
