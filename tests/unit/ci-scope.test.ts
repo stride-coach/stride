@@ -281,8 +281,9 @@ describe("CI scope", () => {
         "data-activity",
       ]).map(({ lane, shard, specs }) => [lane, shard, specs]),
     ).toEqual([
-      ["main-1", "1/2", ""],
-      ["main-2", "2/2", ""],
+      ["main-1", "1/3", ""],
+      ["main-2", "2/3", ""],
+      ["main-3", "3/3", ""],
       ["course", "1/1", ""],
       ["coach", "1/1", ""],
       ["development", "1/1", ""],

@@ -2,6 +2,10 @@ import { expect, test, type Page } from "@playwright/test";
 import { clickToUrl } from "./support/navigation";
 import { signInAs } from "./support/session";
 
+function daysAgo(days: number) {
+  return new Date(Date.now() - days * 86_400_000).toISOString().slice(0, 10);
+}
+
 function signIn(page: Page) {
   return signInAs(page, "athlete@example.com");
 }
@@ -48,12 +52,12 @@ test("an athlete reads their form, recovery and records", async ({ page }) => {
       .getByRole("group", { name: /Durée et phases de sommeil des 30/ }),
   ).toBeVisible();
 
-  await page.goto("/health/recovery?view=day&date=2026-10-10");
+  await page.goto(`/health/recovery?view=day&date=${daysAgo(10)}`);
   await expect(
     page.getByRole("heading", { name: "Nuit courte, journée chargée." }),
   ).toBeVisible();
   await page.getByRole("link", { name: "Jour suivant" }).click();
-  await expect(page).toHaveURL("/health/recovery?view=day&date=2026-10-11");
+  await expect(page).toHaveURL(`/health/recovery?view=day&date=${daysAgo(9)}`);
 
   await clickToUrl(
     page,
