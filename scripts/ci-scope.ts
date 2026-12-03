@@ -200,7 +200,7 @@ export function browserMatrix(
       !course.includes(spec) &&
       !coach.includes(spec),
   );
-  const shards = scope === "all" || main.length > 8 ? 2 : 1;
+  const shards = scope === "all" ? 3 : main.length > 8 ? 2 : 1;
   return [
     ...(main.length
       ? Array.from({ length: shards }, (_, index) => ({
